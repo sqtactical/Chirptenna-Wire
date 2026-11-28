@@ -35,7 +35,8 @@ def _diseno(args) -> Diseno:
     return disenar(args.tipo, args.f_MHz, args.diametro, ajustar=not args.sin_motor, cable=cable,
                    vf_medido=vf, conector=args.conector, elementos=args.elementos, eje=args.eje, eje_mm=args.eje_mm,
                    relacion=args.relacion, altura_m=args.altura, suelo=args.suelo, potencia_w=args.potencia, largo_max_m=args.largo_max,
-                   bandas=[b.strip() for b in args.bandas.split(",")] if args.bandas else None, f_alta_MHz=args.f_alta, **plano)
+                   bandas=[b.strip() for b in args.bandas.split(",")] if args.bandas else None, f_alta_MHz=args.f_alta,
+                   lata_mm=args.lata, largo_lata_mm=args.largo_lata, **plano)
 
 
 class _Ayuda(argparse.HelpFormatter):
@@ -80,7 +81,9 @@ def main(argv: list[str] | None = None) -> int:
         s.add_argument("--cable", help="cable coaxial de las antenas de coaxial (RG-58 por defecto)")
         s.add_argument("--vf-medido", type=float, help="factor de velocidad medido del cable (sustituye al de catálogo)")
         s.add_argument("--cable-medido", help="JSON del VF medido con Chirptenna VNA (sustituye a --vf-medido)")
-        s.add_argument("--conector", choices=("SO-239", "N"), help="conector del ground plane (SO-239 por defecto)")
+        s.add_argument("--conector", choices=("SO-239", "N", "SMA"), help="conector del ground plane (SO-239 por defecto) o de la cantenna (N por defecto; SMA solo en la cantenna)")
+        s.add_argument("--lata", type=float, help="diámetro interior de la lata de la cantenna en mm (0,68 λ si falta; la lata real manda)")
+        s.add_argument("--largo-lata", type=float, help="largo de la lata de la cantenna en mm (0,75 λg si falta)")
         s.add_argument("--elementos", type=int, help="número de elementos de la Yagi, de 3 a 15 (3), o de secciones de la colineal, de 2 a 6 (3)")
         s.add_argument("--eje", choices=("ninguno", "aislado", "unido"),
                        help="eje de la Yagi: no metálico (ninguno), metálico con los elementos aislados o con ellos unidos")

@@ -6,7 +6,7 @@
 # Chirptenna Wire
 
 Build plans for **wire, rod and coaxial-cable antennas** (dipole, J-pole, Koch J-pole, discone, coax dipole,
-CoCo collinear) for a given frequency: dimensions, cut list with trimming margin, materials and assembly, backed
+CoCo collinear, and the **cantenna**: a can used as a waveguide, from 433 MHz to 2.4 GHz, sized from your real can) for a given frequency: dimensions, cut list with trimming margin, materials and assembly, backed
 by an NEC2 simulation, plus the `.nec` model to open in 4nec2 or xnec2c.
 
 **Status: alpha, under development (phase 1).** Nothing has been measured with a VNA yet: every type is labelled

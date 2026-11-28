@@ -50,4 +50,9 @@ no pide otra cosa, lo siguiente es la primera tarea sin marcar de la primera fas
   sean idénticos. Lo que va a 1:1 lleva etiqueta `plantilla:*` y la hoja, la regla (`regla:barra`).
 - **No ampliar tipos antes de medir.** Cada tipo con estado honesto: «Simulado», «Medido» o «Sin validar».
 - Se copian piezas de Chirptenna (`..\proyecto_generador_antenas`), no se depende de él como librería.
+- **Cantenna** (`generadores.cantenna`): la lata es dato, no resultado (diámetro y largo los da el usuario con un calibre; solo
+  la sonda se ajusta). Es una malla de hilos de λ/8 con radio 0,1 × arista (equivalencia de superficie): la ganancia cambia ~0,5 dB y
+  Z ~10 Ω al afinar la malla (λ/8 → λ/11), así que **no tratar sus cifras como medida**. La fuente va en el primer segmento de la sonda,
+  unida a un nodo de la malla (el hueco entre vivo y pared del conector). Un nivel de malla pegado al de la sonda crea segmentos
+  diminutos: `cantenna` los quita. Los avisos van con `N_()` (no f-strings) para que el extractor de idiomas los vea.
 - Licencia AGPL-3.0 (código); CC BY-NC 4.0 para los diseños publicados.

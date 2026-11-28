@@ -129,6 +129,12 @@ MINIATURAS = {
 <line x1="6" y1="54" x2="114" y2="54" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3"/>
 <line x1="8" y1="14" x2="112" y2="14" stroke="{COBRE}" stroke-width="3"/>
 <path d="M59 15 V46 M61 15 V46" stroke="{COBRE}" stroke-width="1.4"/><rect x="54" y="46" width="12" height="6" rx="1.5" stroke="currentColor" stroke-width="1.3" fill="none"/></svg>''',
+    "cantenna": f'''<svg {_CAB}>
+<rect x="30" y="14" width="64" height="32" rx="2" stroke="{COBRE}" stroke-width="2.6" fill="none"/>
+<line x1="30" y1="14" x2="30" y2="46" stroke="{COBRE}" stroke-width="5"/>
+<ellipse cx="94" cy="30" rx="6" ry="16" stroke="{COBRE}" stroke-width="2" fill="none"/>
+<line x1="48" y1="14" x2="48" y2="26" stroke="currentColor" stroke-width="1.6"/><circle cx="48" cy="12" r="3" stroke="currentColor" stroke-width="1.3" fill="none"/>
+<path d="M104 22 L114 18 M104 30 L116 30 M104 38 L114 42" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 2"/></svg>''',
     "biconica": f'''<svg {_CAB}>
 <path d="M60 30 L36 6 M60 30 L84 6 M60 30 L48 6 M60 30 L72 6" stroke="{COBRE}" stroke-width="2.4"/>
 <path d="M60 30 L36 54 M60 30 L84 54 M60 30 L48 54 M60 30 L72 54" stroke="{COBRE}" stroke-width="2.4"/>

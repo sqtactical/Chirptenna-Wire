@@ -23,6 +23,7 @@ las decisiones pendientes están en [`docs/PROPUESTA.md`](docs/PROPUESTA.md); el
 | Colineal CoCo (2–8 tramos de coaxial) | **Simulado, sin validar frente a un caso publicado** ni medido | 2 hojas A4 más el **patrón del coaxial a 1:1** (tramo y punta, con los pelados, en A4 apaisadas con solape): tramos sin escala con su longitud física y eléctrica, red en L y detalle 1:1 de la unión cruzada |
 | J-pole de Koch | **Simulado** (sin medir; la J-pole recta tampoco) | Resumen y plantilla del alambre a 1:1: una hoja, **A3** o **mosaico de A4** con solape, marcas de registro y mapa de montaje |
 | Discone (8 o 16 varillas) | **Simulado** (sin medir ni validar frente a un caso publicado) | 1 hoja A4: cotas, lista de corte, ROE y plantilla 1:1 de la pieza central y del ángulo del cono |
+| Cantenna (lata como guía de onda con una sonda, de 433 MHz a 2,4 GHz; la lata real manda) | **Simulado** con la lata como malla de hilos (la ganancia y la impedancia cambian ~0,5 dB y ~10 Ω con la malla), **sin medir ni validar frente a un caso publicado** | 1 hoja A4: lata con cotas, piezas, ROE, aviso si la lata no pasa la frecuencia o es corta, y plantilla 1:1 del taladro del conector (N, SMA o SO-239, cotas orientativas) |
 | Ground plane (radiador λ/4 y 4 radiales a 45°) | **Simulado** en espacio libre, sin medir | 1 hoja A4: cotas, lista de corte, ROE y plantilla 1:1 de la brida del conector (SO-239 o N, cotas orientativas) y del ángulo de los radiales |
 | Dipolo en V invertida | **Simulado** en espacio libre, sin medir | 1 hoja A4: cotas, lista de corte, ROE y vértice a 1:1 con el ángulo |
 | Yagi de 3 a 15 elementos (dipolo plegado, eje de plástico o metal) | **Simulado**, sin medir ni validar frente a un caso publicado; la corrección del eje metálico sale de la bibliografía, no del modelo | 1 hoja A4 (más una de elementos y eje si hay más de 3 o eje metálico): elementos y separaciones, lista de corte, ROE y el centro del plegado a 1:1 |
@@ -56,6 +57,7 @@ propia simulación, el cajetín da esa.
 |---|---|
 | Dipolo, J-pole, V invertida, ground plane, manga, torniquete | 1,8 a 2,4 |
 | Discone, bicónica, batwing | 1,4 / 2,9 / 4,4 |
+| Cantenna (lata de 0,6 a 0,75 λ de diámetro, 0,75 λg de largo) | 6,9 (6,8 a 7,1 según la malla) |
 | Colineal con bobinas de fase, 2 / 3 / 4 / 5 / 6 secciones | 3,3 / 4,8 / 5,5 / 6,2 / 6,7 |
 | Colineal bibanda (145 / 433 MHz), 2 y 4 secciones | 2,2 / 3,9 y 3,2 / 4,7 |
 | Yagi bibanda (145 / 433 MHz) | 6,2 / 6,3 |

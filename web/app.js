@@ -13,6 +13,7 @@ let plantilla3d = [];
 let aisladores = [];
 let categorias = [];
 let tiposHF = [];
+let latas = [];
 let TEXTOS = {};
 let IDIOMA = 'es';
 
@@ -86,7 +87,9 @@ const conSuelo = () => tiposHF.includes($('tipo').value) || (esColineal() && $('
 function entrada() {
   return JSON.stringify({ tipo: $('tipo').value, f_MHz: parseFloat($('f').value), diametro_mm: parseFloat($('diametro').value),
                           papel: $('papel').value, unidades: $('unidades').value, idioma: IDIOMA,
-                          cable: $('cable').value || null, conector: $('tipo').value === 'gp' ? $('conector').value : null, vf_medido: $('vf').value ? parseFloat($('vf').value) : null,
+                          cable: $('cable').value || null, conector: $('tipo').value === 'gp' ? $('conector').value : ($('tipo').value === 'cantenna' ? $('conector-lata').value : null),
+                          lata_mm: $('tipo').value === 'cantenna' && $('lata-mm').value ? parseFloat($('lata-mm').value) : null,
+                          largo_lata_mm: $('tipo').value === 'cantenna' && $('largo-lata').value ? parseFloat($('largo-lata').value) : null, vf_medido: $('vf').value ? parseFloat($('vf').value) : null,
                           elementos: $('tipo').value === 'yagi' ? parseInt($('elementos').value, 10) : (['colineal', 'colineal_bibanda'].includes($('tipo').value) ? parseInt($('secciones').value, 10) : null),
                           relacion: $('tipo').value === 'efhw' ? parseInt($('relacion').value, 10) : null,
                           altura_m: conSuelo() ? parseFloat($('altura').value) : null,
@@ -125,6 +128,9 @@ async function iniciar() {
   plantilla3d = c.plantilla3d || [];
   aisladores = c.aisladores || [];
   $('conector').innerHTML = c.conectores.map((k) => `<option>${k}</option>`).join('');
+  $('conector-lata').innerHTML = (c.conectores_lata || []).map((k) => `<option>${k}</option>`).join('');
+  latas = c.latas || [];
+  $('lata-comun').innerHTML = '<option value="">' + T('— otra —') + '</option>' + latas.map((l, i) => `<option value="${i}">${l.nombre} · Ø ${l.diametro_mm} × ${l.largo_mm} mm</option>`).join('');
   $('cable').innerHTML = c.coaxial.cables.map((k) => `<option value="${k.nombre}">${k.nombre} (VF ${k.vf})</option>`).join('');
   $('papel').innerHTML = c.plano.papel.map((p) => `<option>${p}</option>`).join('');
   $('unidades').innerHTML = c.plano.unidades.map((p) => `<option>${p}</option>`).join('');
@@ -222,8 +228,13 @@ $('tipo').onchange = () => {
   // al pasar de VHF/UHF a HF (o al revés) la frecuencia de antes no sirve: se propone la de 40 m o la de 2 m
   const f = parseFloat($('f').value);
   const hf = tiposHF.includes($('tipo').value);
-  if (hf && !(f >= 1.8 && f <= 30)) { $('f').value = 7.1; $('banda').value = ''; }
+  if ($('tipo').value === 'cantenna') {                   // UHF alto: una lata de conservas va bien a 2,4 GHz
+    if (f < 400) { $('f').value = 2441.75; $('banda').value = ''; }
+    $('lata-mm').value = ''; $('largo-lata').value = ''; $('lata-comun').value = '';
+  }
+  else if (hf && !(f >= 1.8 && f <= 30)) { $('f').value = 7.1; $('banda').value = ''; }
   else if (!hf && f < 30) { $('f').value = 145; $('banda').value = ''; }
+  $('lata').classList.toggle('oculto', $('tipo').value !== 'cantenna');
   $('hf').classList.toggle('oculto', !conSuelo());
   $('hf-bandas').classList.toggle('oculto', !['abanico', 'trampas'].includes($('tipo').value));
   { const porDefecto = { vinv_hf: 12, vertical_hf: 2 }, h = parseFloat($('altura').value);      // el vértice va más alto; los radiales de la vertical, bajos
@@ -247,7 +258,11 @@ $('col-suelo').addEventListener('change', () => {
   $('hf').classList.toggle('oculto', !conSuelo());
   if ($('col-suelo').checked && parseFloat($('altura').value) === 10) $('altura').value = 5;            // la base de una colineal de VHF/UHF, en un mástil bajo
 });
-['banda', 'f', 'diametro', 'conector', 'elementos', 'secciones', 'col-suelo', 'f-alta', 'eje', 'eje-mm', 'altura', 'suelo', 'bandas', 'relacion', 'potencia', 'largo-max',
+$('lata-comun').addEventListener('change', () => {         // una lata de la lista fija el diámetro; el largo sale de la frecuencia
+  const l = latas[parseInt($('lata-comun').value, 10)];
+  if (l) { $('lata-mm').value = l.diametro_mm; $('largo-lata').value = ''; }
+});
+['banda', 'f', 'diametro', 'conector', 'conector-lata', 'lata-mm', 'largo-lata', 'lata-comun', 'elementos', 'secciones', 'col-suelo', 'f-alta', 'eje', 'eje-mm', 'altura', 'suelo', 'bandas', 'relacion', 'potencia', 'largo-max',
   'cable', 'vf', 'papel', 'unidades'].forEach((id) => { $(id).addEventListener('input', programar); $(id).addEventListener('change', programar); });
 $('banda').onchange = () => { if ($('banda').value) $('f').value = parseFloat($('banda').value).toFixed(3); };
 $('hojas').onclick = (ev) => { const i = ev.target.dataset && ev.target.dataset.i; if (i !== undefined) { hojaActual = +i; mostrar(actual.plano); } };
@@ -283,6 +298,7 @@ $('archivo').onchange = async () => {
       if (d.geometria.suelo) { $('altura').value = d.geometria.altura_mm / 1000; $('suelo').value = d.geometria.suelo; }
       $('hf').classList.toggle('oculto', !conSuelo());
     }
+    if (d.tipo === 'cantenna') { $('lata-mm').value = d.geometria.lata_mm; $('largo-lata').value = d.geometria.largo_mm; if (d.geometria.conector) $('conector-lata').value = d.geometria.conector; }
     if (d.tipo === 'colineal_bibanda') $('f-alta').value = d.geometria.f_alta_MHz;
     if (['colineal', 'colineal_bibanda'].includes(d.tipo)) $('secciones').value = d.geometria.n_elementos || d.geometria.n_secciones || 3;
     if (d.tipo === 'yagi') { $('elementos').value = d.geometria.n_elementos || 3; $('eje').value = d.geometria.boom || 'ninguno'; $('eje-mm').value = d.geometria.boom && d.geometria.boom !== 'ninguno' ? d.geometria.boom_mm : ''; }

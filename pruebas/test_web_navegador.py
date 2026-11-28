@@ -64,7 +64,7 @@ def test_cada_tipo_sale_igual_que_en_escritorio(web, pagina_nueva, idioma):
         pagina.wait_for_timeout(500)
         hojas = pagina.evaluate("actual.plano.hojas")
         extra = {"abanico": {"bandas": ["40 m", "20 m", "15 m"]}, "trampas": {"bandas": ["40 m", "20 m"]}}.get(tipo, {})
-        esperado = planos.generar(disenar(tipo, 7.1 if tipo in TIPOS_HF else 145.0, 2.0, ajustar=False, idioma=idioma,
+        esperado = planos.generar(disenar(tipo, 7.1 if tipo in TIPOS_HF else (2441.75 if tipo == "cantenna" else 145.0), 2.0, ajustar=False, idioma=idioma,
                                           cable="RG-58" if tipo in TIPOS_COAXIAL else None, **extra))
         assert hojas == [planos.a_svg(h) for h in esperado.hojas], f"{tipo} ({idioma}) no coincide con el escritorio"
         pagina.click("#atras")                                                          # y se vuelve a la galería

@@ -8,6 +8,8 @@ from __future__ import annotations
 from . import geometria
 import math
 
+from .i18n import N_
+
 from .modelo import Barrido, Carga, Hilo, Linea, Modelo, Puerto, longitud_onda_m
 
 # Longitud total por defecto del dipolo, en fracciones de λ. Es un punto de partida, no el ajuste:
@@ -292,6 +294,155 @@ def discone(
             f"Discone de {varillas} varillas, frecuencia minima {f_min_MHz:g} MHz, alambre de {diametro_mm:g} mm",
             f"Generatriz {cono * 1000:.1f} mm, radio del disco {disco * 1000:.1f} mm, hueco {g * 1000:.1f} mm, "
             f"semiangulo {semiangulo:g} grados",
+        ),
+    )
+
+
+# ---------------------------------------------------------------- cantenna (lata como guía de onda circular)
+
+CANT_K_DIAMETRO = 0.68       # diámetro por defecto en λ (f/fc ≈ 1,16; la bibliografía da 0,6–0,75 λ)
+CANT_RANGO_D = (0.59, 0.75)  # diámetro útil en λ: por debajo la lata no deja pasar la onda (fc > f); por encima aparece el modo TM01
+CANT_K_LARGO = 0.75          # largo de la lata en λg (mínimo habitual; más largo, más ganancia)
+CANT_K_SONDA = 0.225         # largo de la sonda en λ (ajustado con el motor: 0,225 λ ≈ λ/4 acortada por el diámetro del hilo)
+CANT_K_Z = 0.268             # distancia de la sonda al fondo en λg (ajustada con el motor; la teoría da λg/4)
+CANT_CELDA = 0.12            # arista de la malla de la lata en λ (λ/8): con λ/10 la ganancia cambia 0,3 dB y la Z ~10 Ω
+CANT_RADIO_REL = 0.1         # radio del hilo de la malla en fracción de la arista de su celda (equivalencia de superficie)
+
+# Latas de uso común: (nombre, diámetro interior aprox. en mm, largo aprox. en mm). Orientativas: hay que medir la lata con calibre.
+LATAS = (
+    (N_("conserva de 400 g (tomate, legumbres)"), 73.0, 110.0),
+    (N_("conserva de 800 g"), 99.0, 119.0),
+    (N_("lata de 1 kg (frutas en almíbar, café)"), 105.0, 150.0),
+    (N_("lata de 3 kg"), 153.0, 175.0),
+    (N_("lata de pintura de 4 L"), 160.0, 190.0),
+    (N_("cubo de pintura de 20 L"), 290.0, 340.0),
+)
+
+# Agujero del conector en la pared de la lata (diámetro en mm; orientativo, mide tu conector).
+CONECTORES_LATA = {"N": 16.0, "SO-239": 16.0, "SMA": 6.4}
+
+
+def cantenna_fc_MHz(lata_mm: float) -> float:
+    """Frecuencia de corte del modo TE11 de una guía circular de diámetro interior `lata_mm`: 1,8412·c/(π·D)."""
+    return 1.8412 * 299_792_458.0 / (math.pi * lata_mm / 1000) / 1e6
+
+
+def cantenna_lambda_guia_mm(f_MHz: float, lata_mm: float) -> float:
+    """Longitud de onda en la guía, en mm (la lata debe pasar la onda: fc < f)."""
+    fc = cantenna_fc_MHz(lata_mm)
+    if fc >= f_MHz:
+        raise ValueError(f"la lata de {lata_mm:g} mm no deja pasar {f_MHz:g} MHz (frecuencia de corte {fc:.0f} MHz): "
+                         f"hace falta un diámetro de al menos {1.8412 * 299_792_458.0 / math.pi / (f_MHz * 1e6) * 1000:.0f} mm")
+    return longitud_onda_m(f_MHz) * 1000 / math.sqrt(1 - (fc / f_MHz) ** 2)
+
+
+def cantenna_diametro_minimo_mm(f_MHz: float) -> float:
+    """Diámetro interior mínimo de una lata que deja pasar `f_MHz` (fc = f)."""
+    return 1.8412 * 299_792_458.0 / math.pi / (f_MHz * 1e6) * 1000
+
+
+def cantenna_por_defecto(f_MHz: float, lata_mm: float | None = None, largo_mm: float | None = None) -> dict[str, float]:
+    """Cotas de partida de la cantenna (mm): lata (diámetro interior y largo), sonda y su distancia al fondo cerrado.
+
+    Con `lata_mm` = None se propone el diámetro ideal (0,68 λ). Con una lata real, el diámetro manda y se calcula el resto;
+    `largo_mm` = None da 0,75 λg. Lanza `ValueError` si la lata no deja pasar la frecuencia.
+    """
+    if f_MHz <= 0:
+        raise ValueError("la frecuencia debe ser positiva")
+    lam = longitud_onda_m(f_MHz) * 1000
+    d = CANT_K_DIAMETRO * lam if lata_mm is None else float(lata_mm)
+    if d <= 0:
+        raise ValueError("el diámetro de la lata debe ser positivo")
+    lg = cantenna_lambda_guia_mm(f_MHz, d)
+    largo = CANT_K_LARGO * lg if largo_mm is None else float(largo_mm)
+    if largo <= 0:
+        raise ValueError("el largo de la lata debe ser positivo")
+    return {"lata_mm": d, "largo_mm": largo, "sonda_mm": CANT_K_SONDA * lam, "z_sonda_mm": CANT_K_Z * lg,
+            "fc_MHz": cantenna_fc_MHz(d), "lambda_guia_mm": lg, "d_sobre_lambda": d / lam,
+            "largo_minimo_mm": CANT_K_LARGO * lg}
+
+
+def cantenna_avisos(f_MHz: float, lata_mm: float, largo_mm: float) -> list[str]:
+    """Avisos (en castellano) de una lata concreta a `f_MHz`: diámetro fuera del rango útil o lata corta."""
+    avisos = []
+    lam = longitud_onda_m(f_MHz) * 1000
+    lg = cantenna_lambda_guia_mm(f_MHz, lata_mm)
+    if lata_mm / lam < CANT_RANGO_D[0] + 0.02:
+        avisos.append(N_("lata justa: el diámetro está cerca del corte y la ganancia y el ancho de banda caen; se prefiere 0,6 a 0,75 λ"))
+    elif lata_mm / lam > CANT_RANGO_D[1]:
+        avisos.append(N_("lata ancha (más de 0,75 λ): aparece el modo TM01, el diagrama se deforma y la sonda adapta peor"))
+    if largo_mm < CANT_K_LARGO * lg:
+        avisos.append(N_("lata corta: con menos de 0,75 λg pierde ganancia y el diagrama se ensancha"))
+    return avisos
+
+
+def cantenna(
+    f_MHz: float,
+    diametro_mm: float,
+    lata_mm: float | None = None,
+    largo_mm: float | None = None,
+    sonda_mm: float | None = None,
+    z_sonda_mm: float | None = None,
+    barrido: Barrido | None = None,
+    celda: float = CANT_CELDA,
+) -> Modelo:
+    """Cantenna: lata cilíndrica de eje z, fondo cerrado en z = 0 y boca abierta en z = largo, con una sonda radial.
+
+    La lata es una malla de hilos (aristas de `celda`·λ, radio del hilo = CANT_RADIO_REL × arista) y la sonda un hilo de
+    `diametro_mm` desde la pared hacia el eje, a `z_sonda_mm` del fondo; la fuente va en el primer segmento de la sonda
+    (el hueco entre la malla y el vivo del conector). Es una aproximación de malla de hilos: ver `docs/roadmap/` (cantenna).
+    """
+    p = cantenna_por_defecto(f_MHz, lata_mm, largo_mm)
+    sonda = (sonda_mm or p["sonda_mm"]) / 1000
+    zp = (z_sonda_mm or p["z_sonda_mm"]) / 1000
+    R, L = p["lata_mm"] / 2000, p["largo_mm"] / 1000
+    if not 0 < sonda < R:
+        raise ValueError("la sonda debe ser más corta que el radio de la lata")
+    if not 0 < zp < L:
+        raise ValueError("la sonda debe estar entre el fondo y la boca de la lata")
+    lam = longitud_onda_m(f_MHz)
+    n = max(8, 4 * math.ceil(2 * math.pi * R / (celda * lam) / 4))     # generatrices (múltiplo de 4)
+    nz = max(2, math.ceil(L / (celda * lam)))
+    nr = max(1, math.ceil(R / (celda * lam)))
+    zs = sorted({L * k / nz for k in range(nz + 1)} | {zp})
+    paso_min = L / nz
+    zs = [z for z in zs if z == zp or z in (0.0, L) or abs(z - zp) >= 0.4 * paso_min]   # sin niveles pegados al de la sonda
+    zs = [z for i, z in enumerate(zs) if i == 0 or z - zs[i - 1] > 1e-9]
+    radio = CANT_RADIO_REL * min(2 * math.pi * R / n, min(b - a for a, b in zip(zs, zs[1:])))
+    if diametro_mm / 1000 >= sonda / 5:
+        raise ValueError("el hilo de la sonda es demasiado grueso para su largo")
+    ang = [2 * math.pi * i / n for i in range(n + 1)]
+    hilos: list[Hilo] = []
+
+    def pared(a, b):
+        hilos.append(Hilo(a, b, radio, 1))
+
+    for k in range(len(zs) - 1):                                      # generatrices
+        for i in range(n):
+            x, y = R * math.cos(ang[i]), R * math.sin(ang[i])
+            pared((x, y, zs[k]), (x, y, zs[k + 1]))
+    for z in zs:                                                      # aros (cuerdas)
+        for i in range(n):
+            pared((R * math.cos(ang[i]), R * math.sin(ang[i]), z), (R * math.cos(ang[i + 1]), R * math.sin(ang[i + 1]), z))
+    rs = [R * j / nr for j in range(nr + 1)]
+    for j in range(nr):                                               # fondo: radios y aros
+        for i in range(n):
+            pared((rs[j] * math.cos(ang[i]), rs[j] * math.sin(ang[i]), 0.0), (rs[j + 1] * math.cos(ang[i]), rs[j + 1] * math.sin(ang[i]), 0.0))
+    for j in range(1, nr):
+        for i in range(n):
+            pared((rs[j] * math.cos(ang[i]), rs[j] * math.sin(ang[i]), 0.0), (rs[j] * math.cos(ang[i + 1]), rs[j] * math.sin(ang[i + 1]), 0.0))
+    zq = min(zs, key=lambda z: abs(z - zp))
+    hilos.append(Hilo((R, 0.0, zq), (R - sonda, 0.0, zq), diametro_mm / 2000, 5))
+    return Modelo(
+        nombre="Cantenna",
+        f_MHz=f_MHz,
+        hilos=tuple(hilos),
+        puerto=Puerto(hilo=len(hilos), segmento=1),
+        barrido=barrido,
+        comentarios=(
+            f"Cantenna a {f_MHz:g} MHz: lata de {p['lata_mm']:.1f} mm de diametro y {p['largo_mm']:.1f} mm de largo "
+            f"(fc {p['fc_MHz']:.0f} MHz), malla de {len(hilos) - 1} hilos",
+            f"Sonda de {sonda * 1000:.1f} mm a {zq * 1000:.1f} mm del fondo, hilo de {diametro_mm:g} mm",
         ),
     )
 

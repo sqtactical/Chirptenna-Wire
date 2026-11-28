@@ -24,7 +24,7 @@ from wire.cables import CABLES  # noqa: E402
 from wire import ganancias  # noqa: E402
 from wire.diseno import (BANDAS, CATEGORIAS, CONECTORES, ESTADO_TIPO, RESUMEN, TIPOS, TIPOS_COAXIAL, ConfigPlano, Diseno,  # noqa: E402
                          banda_de)
-from wire.generadores import BOOMS, RELACIONES, SUELOS, TIPOS_HF  # noqa: E402
+from wire.generadores import BOOMS, CONECTORES_LATA, LATAS, RELACIONES, SUELOS, TIPOS_HF  # noqa: E402
 from wire.aisladores import TIPOS_AISLADORES  # noqa: E402
 from wire.impresion3d import TIPOS_3D  # noqa: E402
 from wire.planos.comun import fmt  # noqa: E402
@@ -91,7 +91,7 @@ def pagina(idioma: str | None = None) -> None:
          # lo propio de cada tipo
          "elementos": 3, "secciones": 3, "eje": "ninguno", "eje_mm": None, "relacion": 49, "altura": 10.0, "suelo": "normal",
          "bandas": "40 m, 20 m, 15 m", "potencia": 100.0, "largo_max": None, "f_alta": 433.0, "cama": 200.0, "radio": None,
-         "col_suelo": False}
+         "col_suelo": False, "lata": None, "largo_lata": None, "conector_lata": "N", "lata_comun": None}
 
     # ------------------------------------------------------------------ cabecera
     with ui.header().classes("items-center gap-4 bg-transparent text-inherit border-b").style("border-color:#8884"):
@@ -128,7 +128,11 @@ def pagina(idioma: str | None = None) -> None:
             def valores_por_tipo(clave: str) -> None:
                 """Al pasar de VHF/UHF a HF (o al revés) la frecuencia y los valores de antes no sirven."""
                 hf = clave in TIPOS_HF
-                if hf and not 1.8 <= s["f"] <= 30:
+                if clave == "cantenna":                      # UHF alto: una lata de conservas va bien a 2,4 GHz
+                    if s["f"] < 400:
+                        s["f"] = 2441.75
+                    s["lata"] = s["largo_lata"] = s["lata_comun"] = None
+                elif hf and not 1.8 <= s["f"] <= 30:
                     s["f"] = 7.1
                 elif not hf and s["f"] < 30:
                     s["f"] = 145.0
@@ -236,6 +240,28 @@ def pagina(idioma: str | None = None) -> None:
                                   on_upload=lambda e: abrir_cable(e)).props("flat dense").classes("w-full")
                     with ui.column().classes("w-full") as campos_gp:
                         ui.select(list(CONECTORES), value=s["conector"], label=tr("Conector")).classes("w-full").bind_value(s, "conector")
+                    with ui.column().classes("w-full") as campos_lata:
+                        latas = {i: f"{tr(n)} · Ø {d:g} × {l:g} mm" for i, (n, d, l) in enumerate(LATAS)}
+
+                        def poner_lata(e) -> None:
+                            if e.value is not None:
+                                _n, d, l = LATAS[e.value]
+                                s["lata"], s["largo_lata"] = d, None       # el largo ideal sale de la frecuencia: 0,75 λg (si cabe, mejor más)
+                                refrescar_campos_lata()
+
+                        ui.select({None: tr("— otra —")} | latas, label=tr("Lata común (orientativa)"), on_change=poner_lata) \
+                            .classes("w-full").bind_value(s, "lata_comun")
+                        c_lata = ui.number(tr("Ø interior de la lata (mm)"), min=20, max=800, step=0.5, placeholder=tr("el ideal (0,68 λ)")) \
+                            .classes("w-full").bind_value(s, "lata")
+                        c_largo = ui.number(tr("Largo de la lata (mm)"), min=20, max=2000, step=1, placeholder=tr("0,75 λg")) \
+                            .classes("w-full").bind_value(s, "largo_lata")
+                        ui.label(tr("La lata manda: mide su diámetro interior con un calibre. Debe pasar la frecuencia (a 868 MHz hace falta Ø ≥ 203 mm).")) \
+                            .classes("text-xs opacity-70")
+                        ui.select(list(CONECTORES_LATA), label=tr("Conector")).classes("w-full").bind_value(s, "conector_lata")
+
+                        def refrescar_campos_lata() -> None:
+                            c_lata.update()
+                            c_largo.update()
                     with ui.column().classes("w-full") as campos_yagi:
                         ui.number(tr("Elementos"), min=3, max=15, step=1, precision=0).classes("w-full").bind_value(s, "elementos")
                         ui.select({"ninguno": tr("No metálico"), "aislado": tr("Metálico, elementos aislados"),
@@ -266,6 +292,7 @@ def pagina(idioma: str | None = None) -> None:
                         t = s["tipo"]
                         campos_coaxial.set_visibility(t in TIPOS_COAXIAL)
                         campos_gp.set_visibility(t == "gp")
+                        campos_lata.set_visibility(t == "cantenna")
                         campos_yagi.set_visibility(t == "yagi")
                         campos_colineal.set_visibility(t in ("colineal", "colineal_bibanda"))
                         campos_bibanda.set_visibility(t == "colineal_bibanda")
@@ -294,7 +321,8 @@ def pagina(idioma: str | None = None) -> None:
                             texto = await run.cpu_bound(
                                 escritorio.calcular, s["tipo"], float(s["f"]), float(s["diametro"]), ajustar,
                                 s["cable"] if es_coax else None, s["vf"] if es_coax and s["vf"] else None, s["papel"],
-                                s["unidades"], i18n.idioma(), s["conector"] if s["tipo"] == "gp" else None, **especificos())
+                                s["unidades"], i18n.idioma(),
+                                s["conector"] if s["tipo"] == "gp" else (s["conector_lata"] if s["tipo"] == "cantenna" else None), **especificos())
                             s["diseno"] = Diseno.desde_json(texto)
                             nuevo_plano()
                             estado_calculo.set_text("")
@@ -307,6 +335,11 @@ def pagina(idioma: str | None = None) -> None:
                         """Lo propio del tipo elegido, como argumentos de `disenar` (nada de lo que no le vale)."""
                         t = s["tipo"]
                         e: dict = {}
+                        if t == "cantenna":
+                            if s["lata"]:
+                                e["lata_mm"] = float(s["lata"])
+                            if s["largo_lata"]:
+                                e["largo_lata_mm"] = float(s["largo_lata"])
                         if t == "yagi":
                             e.update(elementos=int(s["elementos"] or 3), eje=s["eje"])
                             if s["eje"] != "ninguno" and s["eje_mm"]:

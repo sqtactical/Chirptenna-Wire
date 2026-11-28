@@ -12,7 +12,7 @@ from datetime import date
 
 from ..diseno import Diseno
 from ..i18n import tr, usar
-from . import coaxial, colineal, comun, discone, dipolo, hf, hf_dipolos, hf_vertical, hilos, jpole, koch
+from . import coaxial, colineal, comun, discone, dipolo, hf, hf_dipolos, hf_vertical, hilos, jpole, koch, lata
 from .hoja import Hoja, Plano
 from .paginacion import decidir_papel
 from .pdf import a_pdf
@@ -23,7 +23,7 @@ GENERADORES = {"dipolo": dipolo.hojas, "jpole": jpole.hojas, "manga": coaxial.ho
                "vinv": hilos.hojas_vinv, "yagi": hilos.hojas_yagi, "yagi_bibanda": hilos.hojas_yagi_bibanda, "moxon": hilos.hojas_moxon, "quad": hilos.hojas_quad, "apilados": hilos.hojas_apilados, "delta": hilos.hojas_delta, "halo": hilos.hojas_halo, "yagi_apilada": hilos.hojas_yagi_apilada,"biconica": hilos.hojas_biconica,
                "torniquete": hilos.hojas_torniquete, "batwing": hilos.hojas_batwing,
                "efhw": hf.hojas, "dipolo_hf": hf_dipolos.hojas_hilo, "vinv_hf": hf_dipolos.hojas_hilo, "abanico": hf_dipolos.hojas_hilo,
-               "trampas": hf_dipolos.hojas_hilo, "g5rv": hf_dipolos.hojas_hilo, "vertical_hf": hf_vertical.hojas}
+               "trampas": hf_dipolos.hojas_hilo, "g5rv": hf_dipolos.hojas_hilo, "vertical_hf": hf_vertical.hojas, "cantenna": lata.hojas}
 
 
 def generar(diseno: Diseno, fecha: str | None = None) -> Plano:

@@ -12,6 +12,7 @@ from . import motor
 from .generadores import (BANDAS_HF, abanico, abanico_por_defecto, banda_hf, banda_por_nombre, bandas_de, dipolo_hf, dipolo_hf_por_defecto, vertical_hf, vertical_hf_por_defecto,
                           efhw, efhw_por_defecto, g5rv, g5rv_por_defecto, trampas, trampas_por_defecto, vinv_hf, vinv_hf_por_defecto)
 from .generadores import (BAT_ANCHO, BAT_RADIOS, batwing, batwing_por_defecto, torniquete, torniquete_por_defecto)
+from .generadores import cantenna, cantenna_avisos, cantenna_por_defecto
 from .generadores import biconica, biconica_por_defecto, gp, gp_por_defecto, vinv, vinv_por_defecto, yagi, yagi_por_defecto, discone, discone_por_defecto, dipolo, jpole, jpole_koch, jpole_koch_por_defecto, jpole_por_defecto
 from .generadores import (COL_GANANCIA_MIN, COLB_GANANCIA_MIN, colineal, colineal_bibanda, colineal_bibanda_por_defecto,
                           colineal_por_defecto)
@@ -259,6 +260,26 @@ def ajustar_gp(f_MHz: float, diametro_mm: float, angulo: float = 45.0, radiales:
         return {"sensibilidad_MHz_por_mm": (minimo_roe(corto, 0.9 * f_MHz, 1.15 * f_MHz) - f0) / 5, "sensibilidad_pieza": "el radiador"}
 
     return _con_resultados(construir(x), f_MHz, {"radiador_mm": x[0], "radial_mm": x[1], "angulo": angulo, "radiales": float(radiales)}, sens)
+
+
+def ajustar_cantenna(f_MHz: float, diametro_mm: float, lata_mm: float | None = None, largo_mm: float | None = None) -> dict:
+    """Cantenna con |S11| mínimo a f a 50 Ω: la lata (diámetro y largo) es dato y se ajustan el largo de la sonda y su distancia al fondo.
+
+    Con malla de hilos la impedancia cambia ~10 Ω y la ganancia ~0,5 dB al afinar la malla: es un ajuste de partida, no un valor medido.
+    """
+    p = cantenna_por_defecto(f_MHz, lata_mm, largo_mm)
+    lam = 299792.458 / f_MHz
+    construir = lambda x: cantenna(f_MHz, diametro_mm, p["lata_mm"], p["largo_mm"], sonda_mm=x[0], z_sonda_mm=x[1])  # noqa: E731
+    valido = lambda x: 0.05 * lam < x[0] < 0.45 * p["lata_mm"] and 0.1 * p["lambda_guia_mm"] < x[1] < p["largo_mm"] - 0.1 * lam   # noqa: E731
+    x = _nm_gamma(f_MHz, construir, [p["sonda_mm"], p["z_sonda_mm"]], [0.02 * lam, 0.02 * p["lambda_guia_mm"]], valido=valido)
+    modelo = construir(x)
+    resultados = _resultados(modelo, f_MHz, ancho=0.08)
+    resultados["f_minimo_roe_MHz"] = minimo_roe(modelo, 0.92 * f_MHz, 1.08 * f_MHz, pasos=21)
+    resultados["motor"] = "PyNEC (lata como malla de hilos)"
+    resultados["avisos"] = cantenna_avisos(f_MHz, p["lata_mm"], p["largo_mm"])      # castellano (fuente de la traducción)
+    geometria = {"lata_mm": p["lata_mm"], "largo_mm": p["largo_mm"], "sonda_mm": x[0], "z_sonda_mm": x[1],
+                 "fc_MHz": p["fc_MHz"], "lambda_guia_mm": p["lambda_guia_mm"], "largo_minimo_mm": p["largo_minimo_mm"]}
+    return {"geometria": geometria, "resultados": resultados}
 
 
 def ajustar_colineal(f_MHz: float, diametro_mm: float, secciones: int = 3, altura_m: float | None = None, suelo: str | None = None) -> dict:

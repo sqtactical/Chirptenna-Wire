@@ -42,6 +42,7 @@ TIPOS = {
     "trampas": N_("Dipolo de dos bandas con trampas"),
     "g5rv": N_("G5RV con escalerilla"),
     "vertical_hf": N_("Vertical de HF con radiales"),
+    "cantenna": N_("Cantenna (antena de lata)"),
 }
 
 # Categorías de la galería: (clave, nombre, tipos). Cada tipo va en una sola.
@@ -50,6 +51,7 @@ CATEGORIAS = (
     ("vhf", N_("VHF y UHF · alambre y varilla"), ("dipolo", "jpole", "jpole_koch", "gp", "colineal", "colineal_bibanda", "vinv", "yagi", "yagi_bibanda", "moxon", "quad", "apilados", "delta", "halo", "yagi_apilada", "torniquete", "batwing")),
     ("coaxial", N_("Antenas de coaxial"), ("manga", "coco")),
     ("banda_ancha", N_("Banda ancha"), ("discone", "biconica")),
+    ("lata", N_("Antenas de lata · UHF alto"), ("cantenna",)),
 )
 
 CONECTORES = ("SO-239", "N")
@@ -86,6 +88,7 @@ RESUMEN = {
     "trampas": N_("Dipolo de dos bandas con una trampa LC a cada lado: más corto que dos dipolos."),
     "g5rv": N_("Dipolo largo con escalerilla de 450 Ω y coaxial: multibanda con acoplador."),
     "vertical_hf": N_("Radiador vertical de λ/4 con 8 radiales elevados: omnidireccional y de ángulo bajo para DX; ocupa poco terreno."),
+    "cantenna": N_("Una lata metálica como guía de onda con una sonda de alambre: unos 7 dBi dirigidos, desde 868 MHz con una lata grande hasta 2,4 GHz con una de conservas."),
 }
 ESTADO_TIPO = {
     "dipolo": N_("Simulado (validado contra la teoría), sin medir"),
@@ -116,6 +119,7 @@ ESTADO_TIPO = {
     "trampas": N_("Simulado sobre suelo real con trampas ideales (Q = 100), sin medir; la trampa real hay que ajustarla"),
     "g5rv": N_("Simulado sobre suelo real, sin medir; la línea es ideal y sin pérdidas"),
     "vertical_hf": N_("Simulado sobre suelo real, sin medir; los radiales reales y el suelo de tu terreno cambian la impedancia"),
+    "cantenna": N_("Simulado con la lata como malla de hilos (la ganancia y la impedancia cambian ~0,5 dB y ~10 Ω con la malla), sin medir ni validar frente a un caso publicado; el diámetro real de tu lata manda"),
 }
 CABLE_POR_DEFECTO = "RG-58"
 
@@ -126,7 +130,7 @@ SOBRANTE = {"dipolo": 15.0, "jpole": 20.0, "manga": 15.0, "coco": 15.0, "jpole_k
              "gp": 15.0, "colineal": 15.0, "colineal_bibanda": 15.0, "vinv": 15.0, "yagi": 15.0, "yagi_bibanda": 15.0, "moxon": 15.0, "quad": 15.0, "apilados": 15.0, "delta": 15.0, "halo": 15.0, "yagi_apilada": 15.0, "biconica": 15.0,
              "torniquete": 15.0, "batwing": 15.0, "efhw": 150.0,
              "dipolo_hf": 150.0, "vinv_hf": 150.0, "abanico": 150.0, "trampas": 150.0, "g5rv": 150.0,
-             "vertical_hf": 150.0}
+             "vertical_hf": 150.0, "cantenna": 5.0}
 
 BANDAS = [  # (nombre, f_min, f_max) en MHz: las bandas iniciales de la propuesta
     (N_("banda aérea"), 118.0, 137.0),
@@ -306,6 +310,9 @@ class Diseno:
         if self.tipo == "batwing":
             return generadores.batwing(self.f_MHz, self.diametro_mm, ala_mm=g["ala_mm"], ancho_mm=g["ancho_mm"],
                                        hueco_mm=g["hueco_mm"], radios=int(g["radios"]))
+        if self.tipo == "cantenna":
+            return generadores.cantenna(self.f_MHz, self.diametro_mm, lata_mm=g["lata_mm"], largo_mm=g["largo_mm"],
+                                        sonda_mm=g["sonda_mm"], z_sonda_mm=g["z_sonda_mm"])
         if self.tipo == "discone":
             return generadores.discone(self.f_MHz, self.diametro_mm, cono_mm=g["cono_mm"], disco_mm=g["disco_mm"],
                                        hueco_mm=g["hueco_mm"], semiangulo=g["semiangulo"], varillas=int(g["varillas"]))
@@ -349,13 +356,20 @@ def disenar(tipo: str, f_MHz: float, diametro_mm: float, ajustar: bool = True, c
             vf_medido: float | None = None, conector: str | None = None, elementos: int | None = None,
             eje: str | None = None, eje_mm: float | None = None, relacion: int | None = None, altura_m: float | None = None,
             suelo: str | None = None, potencia_w: float | None = None, largo_max_m: float | None = None,
-            bandas: list[str] | None = None, f_alta_MHz: float | None = None, **plano) -> Diseno:
+            bandas: list[str] | None = None, f_alta_MHz: float | None = None, lata_mm: float | None = None,
+            largo_lata_mm: float | None = None, **plano) -> Diseno:
     """Diseño con las cotas ajustadas por el motor si está (escritorio) o las de partida si no (estado «Sin validar»).
 
     En los tipos de coaxial (`manga`, `coco`) `cable` es el nombre de la tabla (por defecto RG-58) y `vf_medido`, si se
     da, sustituye al VF de catálogo; el diámetro del alambre no se usa (el hilo es la malla del cable).
     """
     config = ConfigPlano.desde_dict(plano)
+    if tipo != "cantenna" and (lata_mm is not None or largo_lata_mm is not None):
+        raise ValueError("el diámetro y el largo de la lata solo valen para la cantenna")
+    if tipo == "cantenna":
+        if any(v is not None for v in (elementos, eje, eje_mm, relacion, altura_m, suelo, potencia_w, largo_max_m, bandas, f_alta_MHz)):
+            raise ValueError("la cantenna solo admite el diámetro y el largo de la lata (y el conector)")
+        generadores.cantenna_por_defecto(f_MHz, lata_mm, largo_lata_mm)     # comprueba que la lata deja pasar la frecuencia
     if tipo == "yagi":
         elementos = 3 if elementos is None else int(elementos)
         if not 3 <= elementos <= 15:
@@ -443,8 +457,11 @@ def disenar(tipo: str, f_MHz: float, diametro_mm: float, ajustar: bool = True, c
                        "torniquete": ajuste.ajustar_torniquete, "batwing": ajuste.ajustar_batwing,
                        "efhw": ajuste.ajustar_efhw, "dipolo_hf": ajuste.ajustar_dipolo_hf, "vinv_hf": ajuste.ajustar_vinv_hf,
                        "abanico": ajuste.ajustar_abanico, "trampas": ajuste.ajustar_trampas, "g5rv": ajuste.ajustar_g5rv,
-                       "vertical_hf": ajuste.ajustar_vertical_hf}[tipo]
-            if tipo == "yagi":
+                       "vertical_hf": ajuste.ajustar_vertical_hf, "cantenna": ajuste.ajustar_cantenna}[tipo]
+            if tipo == "cantenna":
+                r = funcion(f_MHz, diametro_mm, lata_mm=lata_mm, largo_mm=largo_lata_mm)
+                r["geometria"]["conector"] = _conector_lata(conector)
+            elif tipo == "yagi":
                 r = funcion(f_MHz, diametro_mm, n_elementos=elementos, boom=eje or "ninguno", boom_mm=eje_mm)
             elif tipo == "colineal":
                 r = funcion(f_MHz, diametro_mm, secciones=elementos, altura_m=altura_m, suelo=suelo)
@@ -471,6 +488,8 @@ def disenar(tipo: str, f_MHz: float, diametro_mm: float, ajustar: bool = True, c
         geometria = generadores.jpole_koch_por_defecto(f_MHz, diametro_mm)
     elif tipo == "discone":
         geometria = generadores.discone_por_defecto(f_MHz)
+    elif tipo == "cantenna":
+        geometria = {**generadores.cantenna_por_defecto(f_MHz, lata_mm, largo_lata_mm), "conector": _conector_lata(conector)}
     elif tipo == "gp":
         geometria = {**generadores.gp_por_defecto(f_MHz), "conector": _conector(conector)}
     elif tipo == "colineal":
@@ -531,6 +550,12 @@ def _conector(nombre: str | None) -> str:
     if nombre is not None and nombre not in CONECTORES:
         raise ValueError(f"conector desconocido: {nombre} (hay: {', '.join(CONECTORES)})")
     return nombre or CONECTORES[0]
+
+
+def _conector_lata(nombre: str | None) -> str:
+    if nombre is not None and nombre not in generadores.CONECTORES_LATA:
+        raise ValueError(f"conector desconocido: {nombre} (hay: {', '.join(generadores.CONECTORES_LATA)})")
+    return nombre or "N"
 
 
 def _disenar_coaxial(tipo: str, f_MHz: float, ajustar: bool, nombre_cable: str, vf_medido: float | None,
