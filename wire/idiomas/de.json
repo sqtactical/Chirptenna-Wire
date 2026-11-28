@@ -370,6 +370,7 @@
   "Espaciador aislante, {0} {1} entre ejes": "Isolierender Abstandshalter, {0} {1} zwischen den Achsen",
   "Espacio libre, sin mástil ni cable de bajada": "Freiraum, ohne Mast und Zuleitung",
   "Esquema": "Schema",
+  "Esta lata (Ø {0} mm) trabaja bien de {1} a {2} MHz (0,6 a 0,75 λ de diámetro)": "Diese Dose (Ø {0} mm) arbeitet gut von {1} bis {2} MHz (0,6 bis 0,75 λ Durchmesser)",
   "Esta versión web <strong>no simula</strong>: usa las cotas de partida (estado «Sin validar»). Para el ajuste con NEC2, usa la versión de escritorio y abre aquí su <code>diseno.json</code>. <strong>Imprime al 100 %</strong> («tamaño real») y comprueba la regla de 80 mm antes de usar los detalles 1:1.": "Diese Webversion <strong>simuliert nicht</strong>: Sie nutzt die Ausgangsmaße (Status «Nicht validiert»). Für den Abgleich mit NEC2 die Desktop-Version verwenden und deren <code>diseno.json</code> hier öffnen. <strong>Mit 100 % drucken</strong> («Originalgröße») und das 80-mm-Lineal prüfen, bevor die 1:1-Details verwendet werden.",
   "Esta vista es la que se descarga. Imprime al 100 % («tamaño real») y comprueba la regla de 80 mm antes de usar los detalles 1:1.": "Diese Ansicht wird heruntergeladen. Mit 100 % drucken («Originalgröße») und das 80-mm-Lineal prüfen, bevor die 1:1-Details verwendet werden.",
   "Estado": "Status",

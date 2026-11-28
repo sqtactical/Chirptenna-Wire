@@ -370,6 +370,7 @@
   "Espaciador aislante, {0} {1} entre ejes": "Insulating spacer, {0} {1} between axes",
   "Espacio libre, sin mástil ni cable de bajada": "Free space, no mast or down-lead",
   "Esquema": "Diagram",
+  "Esta lata (Ø {0} mm) trabaja bien de {1} a {2} MHz (0,6 a 0,75 λ de diámetro)": "This can (Ø {0} mm) works well from {1} to {2} MHz (0.6 to 0.75 λ in diameter)",
   "Esta versión web <strong>no simula</strong>: usa las cotas de partida (estado «Sin validar»). Para el ajuste con NEC2, usa la versión de escritorio y abre aquí su <code>diseno.json</code>. <strong>Imprime al 100 %</strong> («tamaño real») y comprueba la regla de 80 mm antes de usar los detalles 1:1.": "This web version <strong>does not simulate</strong>: it uses the starting dimensions (state “Unvalidated”). For the NEC2 tuning, use the desktop version and open its <code>diseno.json</code> here. <strong>Print at 100 %</strong> (“actual size”) and check the 80 mm ruler before using the 1:1 details.",
   "Esta vista es la que se descarga. Imprime al 100 % («tamaño real») y comprueba la regla de 80 mm antes de usar los detalles 1:1.": "This view is what gets downloaded. Print at 100 % (“actual size”) and check the 80 mm ruler before using the 1:1 details.",
   "Estado": "Status",

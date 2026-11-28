@@ -331,9 +331,17 @@ def cantenna_lambda_guia_mm(f_MHz: float, lata_mm: float) -> float:
     """Longitud de onda en la guía, en mm (la lata debe pasar la onda: fc < f)."""
     fc = cantenna_fc_MHz(lata_mm)
     if fc >= f_MHz:
+        a, b = cantenna_banda_util_MHz(lata_mm)
         raise ValueError(f"la lata de {lata_mm:g} mm no deja pasar {f_MHz:g} MHz (frecuencia de corte {fc:.0f} MHz): "
-                         f"hace falta un diámetro de al menos {1.8412 * 299_792_458.0 / math.pi / (f_MHz * 1e6) * 1000:.0f} mm")
+                         f"hace falta un diámetro de al menos {1.8412 * 299_792_458.0 / math.pi / (f_MHz * 1e6) * 1000:.0f} mm; "
+                         f"esta lata sirve de {a:.0f} a {b:.0f} MHz")
     return longitud_onda_m(f_MHz) * 1000 / math.sqrt(1 - (fc / f_MHz) ** 2)
+
+
+def cantenna_banda_util_MHz(lata_mm: float) -> tuple[float, float]:
+    """Frecuencias (MHz) a las que una lata de diámetro interior `lata_mm` trabaja bien: de 0,59 a 0,75 λ de diámetro."""
+    c = 299_792_458.0 / (lata_mm / 1000) / 1e6
+    return CANT_RANGO_D[0] * c, CANT_RANGO_D[1] * c
 
 
 def cantenna_diametro_minimo_mm(f_MHz: float) -> float:

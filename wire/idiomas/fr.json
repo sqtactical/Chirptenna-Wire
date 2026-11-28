@@ -370,6 +370,7 @@
   "Espaciador aislante, {0} {1} entre ejes": "Entretoise isolante, {0} {1} entre axes",
   "Espacio libre, sin mástil ni cable de bajada": "Espace libre, sans mât ni câble de descente",
   "Esquema": "Schéma",
+  "Esta lata (Ø {0} mm) trabaja bien de {1} a {2} MHz (0,6 a 0,75 λ de diámetro)": "Cette boîte (Ø {0} mm) fonctionne bien de {1} à {2} MHz (0,6 à 0,75 λ de diamètre)",
   "Esta versión web <strong>no simula</strong>: usa las cotas de partida (estado «Sin validar»). Para el ajuste con NEC2, usa la versión de escritorio y abre aquí su <code>diseno.json</code>. <strong>Imprime al 100 %</strong> («tamaño real») y comprueba la regla de 80 mm antes de usar los detalles 1:1.": "Cette version web <strong>ne simule pas</strong> : elle utilise les cotes de départ (état « Non validé »). Pour le réglage avec NEC2, utilise la version de bureau et ouvre ici son <code>diseno.json</code>. <strong>Imprime à 100 %</strong> (« taille réelle ») et vérifie la règle de 80 mm avant d'utiliser les détails 1:1.",
   "Esta vista es la que se descarga. Imprime al 100 % («tamaño real») y comprueba la regla de 80 mm antes de usar los detalles 1:1.": "Cette vue est celle qui est téléchargée. Imprime à 100 % (« taille réelle ») et vérifie la règle de 80 mm avant d'utiliser les détails 1:1.",
   "Estado": "État",

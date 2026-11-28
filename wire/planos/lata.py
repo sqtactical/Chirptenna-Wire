@@ -50,6 +50,9 @@ def hojas(diseno: Diseno, fecha: str) -> list[Hoja]:
                                   "la caja del conector toca la lata (pinta o lija el contacto). Largo de la sonda: ± 1 mm cambia la adaptación."), 5.8, VERDE))
     hoja.anadir(Texto(14, 148, tr("Frecuencia de corte de la lata (TE11): {0} MHz · λ en la guía: {1} mm · lata ≥ {2} mm de largo",
                                   fmt(g["fc_MHz"], 0), fmt(g["lambda_guia_mm"], 0), fmt(g["largo_minimo_mm"], 0)), 5.8, GRIS))
+    a, b = generadores.cantenna_banda_util_MHz(D)
+    hoja.anadir(Texto(14, 153, tr("Esta lata (Ø {0} mm) trabaja bien de {1} a {2} MHz (0,6 a 0,75 λ de diámetro)",
+                                  fmt(D, 0), fmt(a, 0), fmt(b, 0)), 5.8, GRIS))
     _simulacion(hoja, diseno)
     avisos = "\n".join(envolver("⚠ " + tr(a), 118, 5.8) for a in generadores.cantenna_avisos(diseno.f_MHz, D, L))
     if avisos:
