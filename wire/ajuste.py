@@ -125,8 +125,100 @@ def ajustar_dipolo(f_MHz: float, diametro_mm: float) -> dict:
     return {"geometria": {"largo_total_mm": largo}, "resultados": resultados}
 
 
-def ajustar_jpole(f_MHz: float, diametro_mm: float, separacion_mm: float | None = None) -> dict:
-    """J-pole con |S11| mínimo a f a 50 Ω: ajusta brazo largo, brazo corto y toma (Nelder–Mead)."""
+# ---------------------------------------------------------------- cable de bajada y choke (J-pole)
+
+CHOKE_OHM = 5000.0                                  # choke ideal para afinar con él (`choke_ohm=`): de 2 a 10 kΩ da igual
+CHOKE_REFERENCIA_OHM = 500.0                        # el de referencia de los resultados: una ferrita pequeña o una bobina de coaxial
+BAJADA_LARGOS = (0.1, 0.25, 0.4, 0.5, 0.75, 1.0)    # largo del cable de bajada, en λ
+BAJADA_FRECUENCIAS = (0.99, 1.0, 1.01)              # f × estos factores: un margen del ±1 % para la fabricación
+
+
+def con_bajada(modelo: Modelo, f_MHz: float, largo_lambda: float, choke_ohm: float | None = CHOKE_OHM,
+               radio_mm: float = 2.5, pos_lambda: float = 0.04) -> Modelo:
+    """La J-pole con la malla del coaxial como un hilo de Ø 5 mm hacia abajo desde la esquina del brazo corto, y un choke opcional.
+
+    El hilo no lleva dieléctrico ni pérdidas: es el peor caso de corriente de modo común. El choke es una resistencia
+    en paralelo (`Carga.paralela`) en el segmento a `pos_lambda` λ de la antena."""
+    from dataclasses import replace
+    from .modelo import Carga, Hilo, longitud_onda_m
+    lam = longitud_onda_m(f_MHz)
+    largo = largo_lambda * lam
+    esquina = next(h.inicio[0] for h in modelo.hilos if h.inicio[0] > 0 and h.inicio[2] == 0)
+    n = max(3, round(largo / (lam / 50)))
+    m = replace(modelo, hilos=modelo.hilos + (Hilo((esquina, 0.0, 0.0), (esquina, 0.0, -largo), radio_mm / 1000, n),))
+    if choke_ohm:
+        k = max(1, min(n, round(pos_lambda * 50) + 1))
+        m = replace(m, cargas=m.cargas + (Carga(hilo=len(m.hilos), segmento_inicial=k, segmento_final=k, r=choke_ohm, paralela=True),))
+    return m
+
+
+def _peor_gamma_bajada(modelo: Modelo, f_MHz: float, choke_ohm: float | None) -> float:
+    """El peor |Γ| entre todos los largos de cable y las frecuencias f × (0,99; 1; 1,01)."""
+    return max(_gamma(con_bajada(modelo, f_MHz, largo, choke_ohm), f_MHz * k) for largo in BAJADA_LARGOS for k in BAJADA_FRECUENCIAS)
+
+
+def _roe_de(gamma: float) -> float:
+    return float("inf") if gamma >= 1 else (1 + gamma) / (1 - gamma)
+
+
+def _tabla_bajada(modelo: Modelo, f_MHz: float, choke_ohm: float | None) -> dict:
+    """Por cada largo de cable: ROE a f, desvío del mínimo de ROE (%) y ancho con ROE < 2 (MHz)."""
+    filas = {}
+    for largo in BAJADA_LARGOS:
+        m = con_bajada(modelo, f_MHz, largo, choke_ohm)
+        r = motor.simular(m, Barrido(0.93 * f_MHz, 1.07 * f_MHz, 71), diagrama=False)
+        buenas = [f for f, ro in zip(r.frecuencias, r.roe) if ro < 2.0]
+        k = min(range(len(r.roe)), key=r.roe.__getitem__)
+        filas[f"{largo:g}"] = {"roe_f": _roe_de(_gamma(m, f_MHz)), "desvio_pct": 100 * (r.frecuencias[k] - f_MHz) / f_MHz,
+                               "banda_roe2_MHz": (buenas[-1] - buenas[0]) if buenas else 0.0}
+    return filas
+
+
+def _ventanas_sin_choke(modelo: Modelo, f_MHz: float, umbral: float = 1.3) -> list[list[float]]:
+    """Intervalos de largo de cable (en λ, de 0,30 a 1,20) con ROE ≤ `umbral` a f y sin choke: los largos «buenos» (alrededor de n × λ/2)."""
+    buenos = [round(0.30 + 0.02 * i, 2) for i in range(46)
+              if _roe_de(_gamma(con_bajada(modelo, f_MHz, 0.30 + 0.02 * i, None), f_MHz)) <= umbral]
+    tramos: list[list[float]] = []
+    for largo in buenos:
+        if tramos and largo - tramos[-1][1] < 0.025:
+            tramos[-1][1] = largo
+        else:
+            tramos.append([largo, largo])
+    return tramos
+
+
+def _bajada(modelo: Modelo, f_MHz: float, choke_ohm: float | None = None) -> dict:
+    """Resultados con cable de bajada: sin choke y con uno (el de afinado, o el de referencia de 500 Ω), por largo de cable, y los largos buenos sin choke."""
+    r_choke = choke_ohm or CHOKE_REFERENCIA_OHM
+    con = _tabla_bajada(modelo, f_MHz, r_choke)
+    sin = _tabla_bajada(modelo, f_MHz, None)
+    return {"choke_ohm": r_choke, "afinada_con_choke": bool(choke_ohm), "largos_lambda": list(BAJADA_LARGOS), "con_choke": con, "sin_choke": sin,
+            "peor_roe_con_choke": max(v["roe_f"] for v in con.values()), "peor_roe_sin_choke": max(v["roe_f"] for v in sin.values()),
+            "ventanas_sin_choke_lambda": _ventanas_sin_choke(modelo, f_MHz)}
+
+def _refinar_bajada(f_MHz: float, construir, x0: list[float], escalas: list[float], valido, choke_ohm: float = CHOKE_OHM) -> list[float]:
+    """Nelder–Mead del peor |Γ| con cable y choke (dos pasadas), desde el ajuste de la antena sola."""
+    def coste(x):
+        if not valido(x):
+            return 10.0
+        try:
+            return _peor_gamma_bajada(construir(x), f_MHz, choke_ohm)
+        except ValueError:
+            return 10.0
+
+    x, _ = nelder_mead(coste, x0, escalas, tolerancia=1e-6, iteraciones=120)
+    x, _ = nelder_mead(coste, x, [e / 5 for e in escalas], tolerancia=1e-8, iteraciones=120)
+    return x
+
+
+def ajustar_jpole(f_MHz: float, diametro_mm: float, separacion_mm: float | None = None, bajada: bool = True,
+                  choke_ohm: float | None = None) -> dict:
+    """J-pole con |S11| mínimo a f a 50 Ω: ajusta brazo largo, brazo corto y toma (Nelder–Mead).
+
+    Con `bajada` (por defecto) los resultados incluyen la antena con el cable de bajada (hilo de 0,1 a 1 λ), sin choke y con uno de
+    referencia de 500 Ω, y los largos de cable en que la ROE es ≤ 1,3 sin choke (alrededor de n × λ/2). Con `choke_ohm` (p. ej. 5000),
+    además, se afinan brazo largo, corto, toma y separación para el peor ROE entre cables y f ± 1 % con ese choke. **Sin choke** el
+    afinado no sirve: la geometría apenas ensancha los largos buenos del cable."""
     partida = jpole_por_defecto(f_MHz, diametro_mm)
     s = separacion_mm or partida["separacion_mm"]
 
@@ -142,6 +234,15 @@ def ajustar_jpole(f_MHz: float, diametro_mm: float, separacion_mm: float | None 
     x0 = [partida["largo_mm"], partida["corto_mm"], partida["toma_mm"]]
     x, _ = nelder_mead(coste, x0, [0.02 * lam, 0.01 * lam, 0.01 * lam], tolerancia=1e-6)
     x, _ = nelder_mead(coste, x, [0.002 * lam, 0.002 * lam, 0.002 * lam], tolerancia=1e-8)
+    if bajada and choke_ohm:
+        libre = separacion_mm is None             # con la separación dada, solo se afinan los tres largos
+        sep_min = 3 * diametro_mm
+        sep = lambda v: v[3] if libre else s      # noqa: E731
+        v = _refinar_bajada(
+            f_MHz, lambda v: jpole(f_MHz, diametro_mm, largo_mm=v[0], corto_mm=v[1], toma_mm=v[2], separacion_mm=sep(v)),
+            [*x, s] if libre else list(x), [0.01 * lam, 0.01 * lam, 0.004 * lam] + ([0.004 * lam] if libre else []),
+            lambda v: 0 < v[2] < v[1] < v[0] and sep(v) > sep_min, choke_ohm)
+        x, s = v[:3], sep(v)
     modelo = construir(x)
     resultados = _resultados(modelo, f_MHz)
     f_min = minimo_roe(modelo, 0.95 * f_MHz, 1.05 * f_MHz)
@@ -155,12 +256,17 @@ def ajustar_jpole(f_MHz: float, diametro_mm: float, separacion_mm: float | None 
         "sensibilidad_pieza": "punta del brazo largo",
         "sensibilidad_corto_MHz_por_mm": (f_corto - f_min) / 10,
     })
+    if bajada:
+        resultados["bajada"] = _bajada(modelo, f_MHz, choke_ohm)
     geometria = {"largo_mm": x[0], "corto_mm": x[1], "toma_mm": x[2], "separacion_mm": s}
     return {"geometria": geometria, "resultados": resultados}
 
 
-def ajustar_jpole_koch(f_MHz: float, diametro_mm: float, iteracion: int = 2, separacion_mm: float | None = None) -> dict:
-    """J-pole de Koch con |S11| mínimo a f a 50 Ω: ajusta la altura de la curva, el brazo corto y la toma (Nelder–Mead)."""
+def ajustar_jpole_koch(f_MHz: float, diametro_mm: float, iteracion: int = 2, separacion_mm: float | None = None,
+                       bajada: bool = True, choke_ohm: float | None = None) -> dict:
+    """J-pole de Koch con |S11| mínimo a f a 50 Ω: ajusta la altura de la curva, el brazo corto y la toma (Nelder–Mead).
+
+    `bajada` y `choke_ohm`, como en `ajustar_jpole`: por defecto solo se informa de la antena con el cable de bajada."""
     partida = jpole_koch_por_defecto(f_MHz, diametro_mm, iteracion)
     s = separacion_mm or partida["separacion_mm"]
 
@@ -177,6 +283,15 @@ def ajustar_jpole_koch(f_MHz: float, diametro_mm: float, iteracion: int = 2, sep
     x0 = [partida["altura_koch_mm"], partida["corto_mm"], partida["toma_mm"]]
     x, _ = nelder_mead(coste, x0, [0.02 * lam, 0.01 * lam, 0.01 * lam], tolerancia=1e-6)
     x, _ = nelder_mead(coste, x, [0.002 * lam, 0.002 * lam, 0.002 * lam], tolerancia=1e-8)
+    if bajada and choke_ohm:
+        libre = separacion_mm is None
+        sep = lambda v: v[3] if libre else s      # noqa: E731
+        v = _refinar_bajada(
+            f_MHz, lambda v: jpole_koch(f_MHz, diametro_mm, altura_koch_mm=v[0], corto_mm=v[1], toma_mm=v[2], separacion_mm=sep(v),
+                                        iteracion=iteracion),
+            [*x, s] if libre else list(x), [0.01 * lam, 0.01 * lam, 0.004 * lam] + ([0.004 * lam] if libre else []),
+            lambda v: v[0] > 0 and 0 < v[2] < v[1] and sep(v) > 3 * diametro_mm, choke_ohm)
+        x, s = v[:3], sep(v)
     modelo = construir(x)
     resultados = _resultados(modelo, f_MHz)
     f_min = minimo_roe(modelo, 0.95 * f_MHz, 1.05 * f_MHz)
@@ -185,6 +300,8 @@ def ajustar_jpole_koch(f_MHz: float, diametro_mm: float, iteracion: int = 2, sep
     f_rec = minimo_roe(recortado, 0.95 * f_MHz, 1.08 * f_MHz)
     resultados.update({"f_minimo_roe_MHz": f_min, "sensibilidad_MHz_por_mm": (f_rec - f_min) / 3,
                        "sensibilidad_pieza": "la altura de la curva"})
+    if bajada:
+        resultados["bajada"] = _bajada(modelo, f_MHz, choke_ohm)
     geometria = {"altura_koch_mm": x[0], "corto_mm": x[1], "toma_mm": x[2], "separacion_mm": s, "iteracion": float(iteracion)}
     return {"geometria": geometria, "resultados": resultados}
 

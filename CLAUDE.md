@@ -50,6 +50,12 @@ no pide otra cosa, lo siguiente es la primera tarea sin marcar de la primera fas
   sean idénticos. Lo que va a 1:1 lleva etiqueta `plantilla:*` y la hoja, la regla (`regla:barra`).
 - **No ampliar tipos antes de medir.** Cada tipo con estado honesto: «Simulado», «Medido» o «Sin validar».
 - Se copian piezas de Chirptenna (`..\proyecto_generador_antenas`), no se depende de él como librería.
+- **J-pole con cable de bajada** (`ajuste.con_bajada`, `ajustar_jpole*`): una J-pole no tiene masa, así que el coaxial es parte de la antena. Ajustar solo
+  la antena en el aire da ROE 1,00 y engaña: con un hilo de bajada de 0,1 a 1 λ la ROE sube hasta 5,5 y la resonancia se mueve ~10 %. **El usuario normalmente no
+  usa choke de ferrita**, así que el ajuste por defecto NO lo supone (`choke_ohm=None`): la geometría es la de la antena sola y `resultados['bajada']` informa de los
+  largos de cable buenos (n × λ/2, ROE ≤ 1,3) y del peor caso con y sin un choke de referencia de 500 Ω. Afinar la geometría sin choke no ayuda (ventanas iguales, ROE 1,7–2,2); con
+  `choke_ohm=5000` sí se afina para el peor cable. Un choke de 300–500 Ω ya basta (bobina de coaxial o ferrita pequeña); de 1 kΩ en adelante casi no mejora. Cada afinado
+  tarda 1,5–3 min (18 simulaciones por evaluación); el informe por defecto, ~20 s.
 - **Cantenna** (`generadores.cantenna`): la lata es dato, no resultado (diámetro y largo los da el usuario con un calibre; solo
   la sonda se ajusta). Es una malla de hilos de λ/8 con radio 0,1 × arista (equivalencia de superficie): la ganancia cambia ~0,5 dB y
   Z ~10 Ω al afinar la malla (λ/8 → λ/11), así que **no tratar sus cifras como medida**. La fuente va en el primer segmento de la sonda,

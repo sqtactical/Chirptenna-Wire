@@ -74,11 +74,18 @@ def main():
     ap.add_argument('--iteracion', type=int, default=2)
     ap.add_argument('--diametro', type=float, default=2.0)
     ap.add_argument('--choke', type=float, default=5000.0, help='R del choke en ohmios (0: sin choke)')
+    ap.add_argument('--cable-mm', type=float, help='ajusta para este largo de cable (±10 %%), sin choke; sin esto, para cables de 0,1 a 1 λ')
+    ap.add_argument('--solo-sin-choke', action='store_true')
     a = ap.parse_args()
     f0 = a.f
+    global LARGOS
+    if a.cable_mm:
+        lam_mm = 299792.458 / f0
+        LARGOS = tuple(round(a.cable_mm / lam_mm * k, 4) for k in (0.9, 1.0, 1.1))
+        a.solo_sin_choke = True
     salida = {}
     for nombre, choke in (('sin_choke', None), ('con_choke', a.choke or None)):
-        if nombre == 'con_choke' and not choke:
+        if nombre == 'con_choke' and (not choke or a.solo_sin_choke):
             continue
         r0 = ajuste.ajustar_jpole_koch(f0, a.diametro, iteracion=a.iteracion)
         G = r0['geometria']

@@ -110,7 +110,91 @@
     "f_minimo_roe_MHz": 145.00000001,
     "sensibilidad_MHz_por_mm": 0.049278369820913784,
     "sensibilidad_pieza": "punta del brazo largo",
-    "sensibilidad_corto_MHz_por_mm": 0.14543366903022842
+    "sensibilidad_corto_MHz_por_mm": 0.14543366903022842,
+    "bajada": {
+      "choke_ohm": 500.0,
+      "afinada_con_choke": false,
+      "largos_lambda": [
+        0.1,
+        0.25,
+        0.4,
+        0.5,
+        0.75,
+        1.0
+      ],
+      "con_choke": {
+        "0.1": {
+          "roe_f": 1.0259784393276423,
+          "desvio_pct": 0.0,
+          "banda_roe2_MHz": 4.639999999999986
+        },
+        "0.25": {
+          "roe_f": 1.022599263145692,
+          "desvio_pct": 0.0,
+          "banda_roe2_MHz": 4.639999999999986
+        },
+        "0.4": {
+          "roe_f": 1.0184143920926947,
+          "desvio_pct": 0.0,
+          "banda_roe2_MHz": 4.639999999999986
+        },
+        "0.5": {
+          "roe_f": 1.019610567794057,
+          "desvio_pct": 0.0,
+          "banda_roe2_MHz": 4.639999999999986
+        },
+        "0.75": {
+          "roe_f": 1.0208590870802536,
+          "desvio_pct": 0.0,
+          "banda_roe2_MHz": 4.639999999999986
+        },
+        "1": {
+          "roe_f": 1.0207175651730882,
+          "desvio_pct": 0.0,
+          "banda_roe2_MHz": 4.639999999999986
+        }
+      },
+      "sin_choke": {
+        "0.1": {
+          "roe_f": 1.0301927380001146,
+          "desvio_pct": 0.0,
+          "banda_roe2_MHz": 4.349999999999994
+        },
+        "0.25": {
+          "roe_f": 1.0821475153630775,
+          "desvio_pct": -0.2000000000000141,
+          "banda_roe2_MHz": 4.640000000000015
+        },
+        "0.4": {
+          "roe_f": 1.0123782291109094,
+          "desvio_pct": 0.0,
+          "banda_roe2_MHz": 4.639999999999986
+        },
+        "0.5": {
+          "roe_f": 1.0195271231502216,
+          "desvio_pct": 0.0,
+          "banda_roe2_MHz": 4.639999999999986
+        },
+        "0.75": {
+          "roe_f": 1.0550540154812555,
+          "desvio_pct": 0.0,
+          "banda_roe2_MHz": 4.640000000000015
+        },
+        "1": {
+          "roe_f": 1.021943934283291,
+          "desvio_pct": 0.0,
+          "banda_roe2_MHz": 4.639999999999986
+        }
+      },
+      "peor_roe_con_choke": 1.0259784393276423,
+      "peor_roe_sin_choke": 1.0821475153630775,
+      "ventanas_sin_choke_lambda": [
+        [
+          0.3,
+          1.2
+        ]
+      ]
+    }
   },
   "estado": "Simulado",
   "plano": {
@@ -122,5 +206,7 @@
     "idioma": "es",
     "sobrante_mm": null
   },
-  "version": 1
+  "version": 1,
+  "cable": null,
+  "medida": null
 }

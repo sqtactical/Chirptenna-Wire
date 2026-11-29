@@ -92,11 +92,25 @@ def _simulacion(hoja: Hoja, diseno: Diseno) -> None:
         seccion(hoja, 128, 101, tr("SIN SIMULAR"), tr("Cotas de partida, sin ajustar"))
         hoja.anadir(Texto(128, 113, tr("Simula el diseño en el escritorio (PyNEC) o\nabre el .nec en 4nec2/xnec2c."), 6.3))
         return
-    seccion(hoja, 128, 101, tr("SIMULADO (NEC2) · SIN MEDIR"), tr("Espacio libre, sin mástil ni cable de bajada"))
+    seccion(hoja, 128, 101, tr("SIMULADO (NEC2) · SIN MEDIR"),
+            tr("Antena sola, sin mástil · debajo, con cable de bajada") if r.get("bajada") else tr("Espacio libre, sin mástil ni cable de bajada"))
     signo = "+" if r["x_ohm"] >= 0 else "−"
     hoja.anadir(Texto(128, 113, tr("Mínimo de ROE a {0} MHz\nZ = {1} {2} j{3} Ω · S11 = {4} dB · {5} dBi", fmt(r['f_minimo_roe_MHz'], 2), fmt(r['r_ohm'], 1), signo, fmt(abs(r['x_ohm']), 1), fmt(max(r['s11_dB'], -40), 0), fmt(r['ganancia_dBi'], 2)), 6.3))
     banda = banda_de(diseno.f_MHz)
-    grafica_roe(hoja, 138, 125, 58, 31, r["barrido"]["f_MHz"], r["barrido"]["roe"], banda[1:] if banda else None)
+    b = r.get("bajada")
+    grafica_roe(hoja, 138, 125, 58, 19 if b else 31, r["barrido"]["f_MHz"], r["barrido"]["roe"], banda[1:] if banda else None)
+    if b:
+        lam_mm = 299792.458 / diseno.f_MHz
+        vent = [v for v in b.get("ventanas_sin_choke_lambda", []) if v[0] - 0.06 <= 0.5 <= v[1] + 0.06]
+        if vent and vent[0][0] <= 0.32 and vent[0][1] >= 1.18:
+            primera = tr("ROE ≤ 1,3 con cualquier largo de cable.")
+        elif vent:
+            primera = tr("Cable de {0} o {1} mm (±{2}): ROE ≤ 1,3.", fmt(0.5 * lam_mm, 0), fmt(lam_mm, 0),
+                         fmt(((vent[0][1] - vent[0][0]) / 2 + 0.01) * lam_mm, 0))
+        else:
+            primera = tr("Sin choke la ROE depende del largo del cable.")
+        hoja.anadir(Texto(128, 155.5, primera + "\n" + tr("Peor largo: ROE {0} sin choke, {1} con {2} Ω.", fmt(min(b["peor_roe_sin_choke"], 9.99), 1),
+                                                         fmt(b["peor_roe_con_choke"], 2), fmt(b["choke_ohm"], 0)), 5.6, GRIS))
 
 
 def _detalle(diseno: Diseno) -> Hoja:

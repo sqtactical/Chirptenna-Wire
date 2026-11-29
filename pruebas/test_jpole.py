@@ -82,6 +82,38 @@ def test_jpole_converge_con_los_segmentos(ajustes, f):
 
 @con_motor
 @pytest.mark.parametrize("f", [145.0, 435.0])
+def test_jpole_con_cable_de_bajada(ajustes, f):
+    """Por defecto el ajuste no usa choke, pero informa de la antena con el cable de 0,1 a 1 λ, sin choke y con uno de 500 Ω."""
+    b = ajustes[f]["resultados"]["bajada"]
+    assert b["choke_ohm"] == 500.0 and not b["afinada_con_choke"]
+    assert set(b["con_choke"]) == set(b["sin_choke"]) == {"0.1", "0.25", "0.4", "0.5", "0.75", "1"}
+    assert b["peor_roe_con_choke"] <= b["peor_roe_sin_choke"] + 0.05
+    assert any(v[0] - 0.06 <= 0.5 <= v[1] + 0.06 for v in b["ventanas_sin_choke_lambda"])   # un cable de λ/2 casi no molesta
+    assert any(v[0] - 0.06 <= 1.0 <= v[1] + 0.06 for v in b["ventanas_sin_choke_lambda"])    # ni uno de λ
+
+
+@con_motor
+def test_jpole_koch_sin_choke_depende_del_cable_y_con_choke_no():
+    """J-pole de Koch a 433,92 MHz: sin choke la ROE llega a más de 4:1 según el largo del cable; con 500 Ω queda ≤ 2 con cualquiera."""
+    from wire import ajuste
+    b = ajuste.ajustar_jpole_koch(433.92, 2.0, iteracion=2)["resultados"]["bajada"]
+    assert b["peor_roe_sin_choke"] >= 4.0
+    assert b["peor_roe_con_choke"] <= 2.0
+    assert all(v[1] - v[0] < 0.4 for v in b["ventanas_sin_choke_lambda"])      # hay largos buenos y malos
+
+
+@con_motor
+def test_jpole_koch_afinada_con_choke_opcional():
+    """Con `choke_ohm` se afina para el peor cable: la ROE con el choke baja a ≤ 1,3 y la resonancia casi no se mueve."""
+    from wire import ajuste
+    b = ajuste.ajustar_jpole_koch(433.92, 2.0, iteracion=2, choke_ohm=5000.0)["resultados"]["bajada"]
+    assert b["afinada_con_choke"] and b["choke_ohm"] == 5000.0
+    assert b["peor_roe_con_choke"] <= 1.3
+    assert all(abs(v["desvio_pct"]) <= 1.5 for v in b["con_choke"].values())
+
+
+@con_motor
+@pytest.mark.parametrize("f", [145.0, 435.0])
 def test_jpole_ajustada(ajustes, f):
     r = ajustes[f]
     g, res = r["geometria"], r["resultados"]
