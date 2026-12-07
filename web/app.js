@@ -239,7 +239,7 @@ $('tipo').onchange = () => {
   $('lata').classList.toggle('oculto', $('tipo').value !== 'cantenna');
   $('hf').classList.toggle('oculto', !conSuelo());
   $('hf-bandas').classList.toggle('oculto', !['abanico', 'trampas', 'efhw_trampa'].includes($('tipo').value));
-  { const porDefecto = { vinv_hf: 12, vertical_hf: 2, l_invertida: 0.3, vertical_t: 0.3, vertical_top_hat: 0.3, vertical_acortada: 0.3, beverage: 2.5, yagi_hf: 12, romboidal: 15, bucle_cuadro: 1.5 }, h = parseFloat($('altura').value);      // el vértice va más alto; los radiales y el Beverage, bajos
+  { const porDefecto = { vinv_hf: 12, delta_hf: 3, vertical_hf: 2, l_invertida: 0.3, vertical_t: 0.3, vertical_top_hat: 0.3, vertical_acortada: 0.3, beverage: 2.5, yagi_hf: 12, romboidal: 15, bucle_cuadro: 1.5 }, h = parseFloat($('altura').value);      // el vértice va más alto; los radiales y el Beverage, bajos
     if ([10, 12, 2, 0.3, 2.5, 15, 1.5].includes(h)) $('altura').value = porDefecto[$('tipo').value] ?? 10; }
   if ($('tipo').value === 'efhw_trampa') $('bandas').value = '40 m, 30 m';
   else if ($('tipo').value === 'trampas') $('bandas').value = '40 m, 20 m';          // las trampas son de dos bandas

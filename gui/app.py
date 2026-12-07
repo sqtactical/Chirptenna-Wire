@@ -141,7 +141,7 @@ def pagina(idioma: str | None = None) -> None:
                     s["f"] = 7.1
                 elif not hf and s["f"] < 30:
                     s["f"] = 145.0
-                s["altura"] = {"vinv_hf": 12.0, "vertical_hf": 2.0, "colineal": 5.0, "colineal_bibanda": 5.0, "beverage": 2.5, "yagi_hf": 12.0, "romboidal": 15.0, "bucle_cuadro": 1.5,
+                s["altura"] = {"vinv_hf": 12.0, "delta_hf": 3.0, "vertical_hf": 2.0, "colineal": 5.0, "colineal_bibanda": 5.0, "beverage": 2.5, "yagi_hf": 12.0, "romboidal": 15.0, "bucle_cuadro": 1.5,
                                **{t: 0.3 for t in TIPOS_MF}}.get(clave, 10.0)
                 if clave == "efhw_trampa":
                     s["bandas"] = "40 m, 30 m"

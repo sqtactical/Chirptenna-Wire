@@ -985,6 +985,28 @@ def ajustar_loop_hf(f_MHz: float, diametro_mm: float, altura_m: float = 10.0, su
     return _resultado_hf(construir(x), [banda_hf(f_MHz)], {"lado_mm": x[0], "altura_mm": altura_m * 1000, "suelo": suelo}, LOOP_HF_Z)
 
 
+def ajustar_plegado_hf(f_MHz: float, diametro_mm: float, altura_m: float = 10.0, suelo: str = "normal") -> dict:
+    """Dipolo plegado de HF: ajusta el largo para la mejor ROE contra 300 Ω (transformador 6:1 ideal) en el centro de la banda."""
+    from .generadores import PLEG_SEP_MM, PLEG_Z, plegado_hf, plegado_hf_por_defecto
+    p = plegado_hf_por_defecto(f_MHz, altura_m, suelo)
+    construir = lambda x: plegado_hf(f_MHz, diametro_mm, largo_mm=x[0], altura_mm=altura_m * 1000, suelo=suelo)  # noqa: E731
+    coste = lambda x: 10.0 if not 0.6 * p["largo_mm"] < x[0] < 1.4 * p["largo_mm"] else _gamma_en(construir(x), f_MHz, PLEG_Z)  # noqa: E731
+    x, _ = nelder_mead(coste, [p["largo_mm"]], [0.01 * p["largo_mm"]], tolerancia=1e-5, iteraciones=150)
+    x, _ = nelder_mead(coste, x, [0.002 * p["largo_mm"]], tolerancia=1e-7, iteraciones=150)
+    return _resultado_hf(construir(x), [banda_hf(f_MHz)], {"largo_mm": x[0], "sep_mm": PLEG_SEP_MM, "altura_mm": altura_m * 1000, "suelo": suelo}, PLEG_Z)
+
+
+def ajustar_delta_hf(f_MHz: float, diametro_mm: float, altura_m: float = 3.0, suelo: str = "normal") -> dict:
+    """Delta loop de HF: ajusta el lado para la mejor ROE contra 100 Ω (balun 2:1 ideal) en el centro de la banda."""
+    from .generadores import LOOP_HF_Z, delta_hf, delta_hf_por_defecto
+    p = delta_hf_por_defecto(f_MHz, altura_m, suelo)
+    construir = lambda x: delta_hf(f_MHz, diametro_mm, lado_mm=x[0], altura_mm=altura_m * 1000, suelo=suelo)  # noqa: E731
+    coste = lambda x: 10.0 if not 0.6 * p["lado_mm"] < x[0] < 1.4 * p["lado_mm"] else _gamma_en(construir(x), f_MHz, LOOP_HF_Z)  # noqa: E731
+    x, _ = nelder_mead(coste, [p["lado_mm"]], [0.01 * p["lado_mm"]], tolerancia=1e-5, iteraciones=150)
+    x, _ = nelder_mead(coste, x, [0.002 * p["lado_mm"]], tolerancia=1e-7, iteraciones=150)
+    return _resultado_hf(construir(x), [banda_hf(f_MHz)], {"lado_mm": x[0], "altura_mm": altura_m * 1000, "suelo": suelo}, LOOP_HF_Z)
+
+
 def ajustar_yagi_hf(f_MHz: float, diametro_mm: float, n_elementos: int = 3, altura_m: float = 12.0, suelo: str = "normal") -> dict:
     """Yagi de HF de 2 o 3 elementos: ajusta el excitado, el reflector, el director y las separaciones para |S11| mínimo a f a 50 Ω,
     sin bajar de 12 dB de delante/detrás (medido a 20° sobre el horizonte, el ángulo de salida de DX) ni de la ganancia mínima."""

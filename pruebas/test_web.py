@@ -41,7 +41,7 @@ def test_catalogo_y_plano():
                                                        "torniquete", "batwing", "efhw",
                                                        "dipolo_hf", "vinv_hf", "abanico", "trampas", "g5rv", "vertical_hf", "cantenna", "slim_jim", "helice", "windom",
                                                        "l_invertida", "vertical_t", "vertical_top_hat", "vertical_acortada", "dipolo_cargado", "beverage", "bucle_magnetico",
-                                                       "vinv_cargada", "efhw_trampa", "loop_hf", "yagi_hf", "qfh", "romboidal", "bucle_cuadro"}
+                                                       "vinv_cargada", "efhw_trampa", "loop_hf", "plegado_hf", "delta_hf", "yagi_hf", "qfh", "romboidal", "bucle_cuadro"}
     assert c["coaxial"]["tipos"] == ["manga", "coco"] and any(k["nombre"] == "RG-58" for k in c["coaxial"]["cables"])
     r = json.loads(web_api.plano_svg(json.dumps({"tipo": "jpole", "f_MHz": 435, "diametro_mm": 2})))
     assert r["estado"] == "Sin validar" and len(r["hojas"]) == 2 and r["hojas"][0].startswith("<svg")

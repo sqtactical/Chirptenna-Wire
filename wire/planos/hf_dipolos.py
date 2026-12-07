@@ -16,11 +16,12 @@ from .hf import SUELO_NOMBRE, _m
 from .hoja import COBRE, GRIS, PVC, ROJO, TINTA, VERDE, Circulo, Cota, Hoja, Linea, Rect, Texto
 
 TITULOS = {"dipolo_hf": "Dipolo de HF", "vinv_hf": "V invertida de HF", "abanico": "Dipolo en abanico", "trampas": "Dipolo con trampas",
-           "g5rv": "G5RV", "windom": "Windom / OCFD", "dipolo_cargado": "Dipolo cargado", "vinv_cargada": "V invertida cargada", "loop_hf": "Lazo de onda completa"}
+           "g5rv": "G5RV", "windom": "Windom / OCFD", "dipolo_cargado": "Dipolo cargado", "vinv_cargada": "V invertida cargada", "loop_hf": "Lazo de onda completa",
+           "plegado_hf": "Dipolo plegado de HF", "delta_hf": "Delta loop de HF"}
 
 
 def hojas_hilo(diseno: Diseno, fecha: str) -> list[Hoja]:
-    hojas = [_hoja_antena(diseno), _hoja_balun_windom(diseno) if diseno.tipo == "windom" else (_hoja_balun_loop(diseno) if diseno.tipo == "loop_hf" else _hoja_balun(diseno))]
+    hojas = [_hoja_antena(diseno), _hoja_balun_windom(diseno) if diseno.tipo == "windom" else (_hoja_balun_loop(diseno) if diseno.tipo in ("loop_hf", "delta_hf") else (_hoja_balun_plegado(diseno) if diseno.tipo == "plegado_hf" else _hoja_balun(diseno)))]
     if diseno.tipo == "trampas":
         hojas.append(_hoja_trampas(diseno))
     return hojas
@@ -29,7 +30,7 @@ def hojas_hilo(diseno: Diseno, fecha: str) -> list[Hoja]:
 def _titulo(diseno: Diseno) -> str:
     nombre = {"dipolo_hf": tr("Dipolo de HF"), "vinv_hf": tr("V invertida de HF"), "abanico": tr("Dipolo en abanico"),
               "trampas": tr("Dipolo con trampas"), "g5rv": tr("G5RV"), "windom": tr("Windom / OCFD"), "dipolo_cargado": tr("Dipolo cargado"),
-              "vinv_cargada": tr("V invertida cargada"), "loop_hf": tr("Lazo completo")}[diseno.tipo]
+              "vinv_cargada": tr("V invertida cargada"), "loop_hf": tr("Lazo completo"), "plegado_hf": tr("Dipolo plegado"), "delta_hf": tr("Delta loop")}[diseno.tipo]
     return tr("{0} · {1} MHz ({2})", nombre, frecuencia(diseno.f_MHz), texto_banda(diseno.f_MHz))
 
 
@@ -48,9 +49,23 @@ def _vista(hoja: Hoja, diseno: Diseno) -> None:
                     Texto(xc + 8, ya + 8, tr("balun 2:1 y coaxial"), 5.4, GRIS), Texto(xc + 50, ya - 12, tr("lado {0}", _m(g["lado_mm"], diseno)), 5.6),
                     Cota(x1 - 6, ya - 4, x1 - 6, yb, _m(alto, diseno), tam=5.0))
         return
+    if diseno.tipo == "delta_hf":                                  # triángulo vertical, base abajo
+        a, b, c = (xc - 21, yb - 8), (xc + 21, yb - 8), (xc, yb - 8 - 36.4)
+        hoja.anadir(Linea(20, yb, 196, yb, GRIS, 0.6), Texto(196, yb + 4, tr("suelo"), 5.4, GRIS, ancla="derecha"),
+                    Linea(a[0], a[1], b[0], b[1], COBRE, 1.0), Linea(b[0], b[1], c[0], c[1], COBRE, 1.0), Linea(c[0], c[1], a[0], a[1], COBRE, 1.0),
+                    Rect(a[0] - 1, a[1] - 7, 8, 6, TINTA, 0.3, PVC), Texto(a[0] - 2, a[1] + 4, tr("balun 2:1 y coaxial"), 5.4, GRIS),
+                    Texto(xc + 14, c[1] + 14, tr("lado {0}", _m(g["lado_mm"], diseno)), 5.6),
+                    Cota(x1 - 6, a[1], x1 - 6, yb, _m(alto, diseno), tam=5.0))
+        return
     hoja.anadir(Linea(20, yb, 196, yb, GRIS, 0.6), Texto(196, yb + 4, tr("suelo"), 5.4, GRIS, ancla="derecha"),
                 Linea(xc, yb, xc, ya + 3, GRIS, 0.8))
-    if diseno.tipo == "dipolo_hf":
+    if diseno.tipo == "plegado_hf":
+        hoja.anadir(Linea(x0, ya + 2, x1, ya + 2, COBRE, 1.0), Linea(x0, ya - 2, x1, ya - 2, COBRE, 1.0), Linea(x0, ya - 2, x0, ya + 2, COBRE, 1.0),
+                    Linea(x1, ya - 2, x1, ya + 2, COBRE, 1.0), Rect(xc - 4, ya + 1, 8, 6, TINTA, 0.3, PVC),
+                    Cota(x0, ya - 10, x1, ya - 10, tr("largo {0}", _m(g["largo_mm"], diseno)), tam=5.6, ref1=(x0, ya - 4), ref2=(x1, ya - 4)),
+                    Texto(xc + 6, ya + 11, tr("transformador 6:1 y coaxial"), 5.4, GRIS),
+                    Texto(x0 + 2, ya + 10, tr("hilos a {0}", _m(g["sep_mm"], diseno)), 5.2, GRIS))
+    elif diseno.tipo == "dipolo_hf":
         hoja.anadir(Linea(x0, ya, x1, ya, COBRE, 1.0), Rect(xc - 4, ya - 1, 8, 6, TINTA, 0.3, PVC),
                     Cota(x0, ya - 10, x1, ya - 10, tr("largo {0}", _m(g["largo_mm"], diseno)), tam=5.6, ref1=(x0, ya - 3), ref2=(x1, ya - 3)),
                     Texto(xc + 6, ya + 9, tr("balun 1:1 y coaxial"), 5.4, GRIS))
@@ -125,6 +140,12 @@ def _vista(hoja: Hoja, diseno: Diseno) -> None:
 def _filas_corte(diseno: Diseno) -> list[list[str]]:
     g, d, sob = diseno.geometria, diseno.diametro_mm, diseno.sobrante_mm
     hilo = tr("Hilo, Ø {0} mm", fmt(d, 1))
+    if diseno.tipo == "plegado_hf":
+        return [[tr("Hilo del dipolo plegado, Ø {0} mm", fmt(d, 1)), "2", _m(g["largo_mm"], diseno), _m(g["largo_mm"] + sob, diseno)],
+                [tr("Unión de los extremos, Ø {0} mm", fmt(d, 1)), "2", _m(g["sep_mm"], diseno), _m(g["sep_mm"] + sob, diseno)]]
+    if diseno.tipo == "delta_hf":
+        return [[tr("Hilo del lazo, Ø {0} mm", fmt(d, 1)), "1", _m(3 * g["lado_mm"], diseno), _m(3 * g["lado_mm"] + sob, diseno)],
+                [tr("Soporte de esquina (mástil o cuerda)"), "3", "—", "—"]]
     if diseno.tipo == "loop_hf":
         return [[tr("Hilo del lazo, Ø {0} mm", fmt(d, 1)), "1", _m(4 * g["lado_mm"], diseno), _m(4 * g["lado_mm"] + sob, diseno)],
                 [tr("Soporte de esquina (mástil o cuerda)"), "4", "—", "—"]]
@@ -160,16 +181,20 @@ def _hoja_antena(diseno: Diseno) -> Hoja:
                    if diseno.tipo == "windom" else
                    tr("Lazo horizontal a {0} sobre suelo {1} · coaxial de 50 Ω y balun 2:1 (100 Ω)", _m(g["altura_mm"], diseno), tr(SUELO_NOMBRE[g["suelo"]]))
                    if diseno.tipo == "loop_hf" else
+                   tr("Lazo triangular vertical con la base a {0} sobre suelo {1} · coaxial de 50 Ω y balun 2:1 (100 Ω)", _m(g["altura_mm"], diseno), tr(SUELO_NOMBRE[g["suelo"]]))
+                   if diseno.tipo == "delta_hf" else
+                   tr("Horizontal a {0} sobre suelo {1} · coaxial de 50 Ω y transformador 6:1 (300 Ω)", _m(g["altura_mm"], diseno), tr(SUELO_NOMBRE[g["suelo"]]))
+                   if diseno.tipo == "plegado_hf" else
                    tr("A {0} sobre suelo {1} · alimentada con coaxial de 50 Ω y balun 1:1", _m(g["altura_mm"], diseno), tr(SUELO_NOMBRE[g["suelo"]])))
     seccion(hoja, 14, 33, tr("VISTA GENERAL"), tr("Vista lateral, sin escala"))
     _vista(hoja, diseno)
     seccion(hoja, 14, 91, tr("LISTA DE CORTE"), tr("Corta con el sobrante y ajusta después"), VERDE)
     filas = _filas_corte(diseno) + [[tr("Aislador central y de extremos, cuerda"), "1", "—", "—"],
-                                    [tr("Transformador {0}:1 y coaxial de 50 Ω", fmt(g["relacion"], 0)) if diseno.tipo == "windom" else tr("Balun o choke 1:1 y coaxial de 50 Ω"), "1", tr("hoja 2"), "—"]]
+                                    [tr("Transformador {0}:1 y coaxial de 50 Ω", fmt(g["relacion"], 0)) if diseno.tipo == "windom" else (tr("Balun 2:1 y coaxial de 50 Ω") if diseno.tipo == "delta_hf" else (tr("Transformador 6:1 y coaxial de 50 Ω") if diseno.tipo == "plegado_hf" else tr("Balun o choke 1:1 y coaxial de 50 Ω"))), "1", tr("hoja 2"), "—"]]
     tabla(hoja, 14, 103, [0, 70, 82, 106], [tr("Pieza"), tr("Cant."), tr("Final"), tr("Cortar a")], filas, 132)
     y0 = 103 + 9 + 6.5 * len(filas)
     if r and r.get("bandas"):
-        seccion(hoja, 14, y0 + 6, tr("SIMULADO (NEC2) · SIN MEDIR"), tr("Suelo {0}, a 50 Ω: la ROE es la del coaxial", tr(SUELO_NOMBRE[g["suelo"]])) if diseno.tipo != "windom" else tr("Suelo {0}, a {1} Ω: transformador ideal, la ROE es la del coaxial", tr(SUELO_NOMBRE[g["suelo"]]), fmt(r["z0_ohm"], 0)), VERDE)
+        seccion(hoja, 14, y0 + 6, tr("SIMULADO (NEC2) · SIN MEDIR"), tr("Suelo {0}, a 50 Ω: la ROE es la del coaxial", tr(SUELO_NOMBRE[g["suelo"]])) if diseno.tipo not in ("windom", "plegado_hf", "delta_hf") else tr("Suelo {0}, a {1} Ω: transformador ideal, la ROE es la del coaxial", tr(SUELO_NOMBRE[g["suelo"]]), fmt(r["z0_ohm"], 0)), VERDE)
         filas = [[b["banda"], fmt(b["f_MHz"], 2), fmt(b["roe"], 2), fmt(b["roe_max"], 2),
                   f"{fmt(b['r_ohm'], 0)} {'+' if b['x_ohm'] >= 0 else '−'} j{fmt(abs(b['x_ohm']), 0)}", fmt(b["ganancia_dBi"], 1)] for b in r["bandas"]]
         y = tabla(hoja, 14, y0 + 18, [0, 24, 52, 80, 108, 148], [tr("Banda"), tr("f (MHz)"), tr("ROE centro"), tr("ROE máx."), tr("Z (Ω)"), tr("dBi")],
@@ -249,6 +274,29 @@ def _hoja_balun_windom(diseno: Diseno) -> Hoja:
              tr("4. Mide cada banda: la ROE de la tabla de la hoja 1 es la de un transformador ideal; la real será algo peor.")]
     hoja.anadir(Texto(14, 124, "\n".join(pasos), 6.3))
     hoja.anadir(Texto(14, 160, tr("El Windom funciona mejor en la banda de diseño y en sus armónicos pares; en el tercero, la impedancia sube a miles de ohmios."), 6.2, GRIS))
+    regla(hoja, 14, 244)
+    return hoja
+
+
+def _hoja_balun_plegado(diseno: Diseno) -> Hoja:
+    hoja = hoja_a4(diseno, tr("Transformador 6:1 · montaje y comprobación"),
+                   tr("Lleva los ≈ 300 Ω del dipolo plegado a 50 Ω y corta las corrientes por fuera del coaxial"))
+    seccion(hoja, 14, 33, tr("DOS FORMAS DE HACERLO"), tr("Valores habituales de aficionado, sin verificar: se comprueban con el VNA"), VERDE)
+    filas = [
+        [tr("Balun 4:1 con línea de 300 Ω"), tr("Línea de 300 Ω de cinta o escalerilla para el dipolo plegado y un balun 4:1 en ferrita"), tr("La ROE queda en ≈ 1,5; el montaje habitual")],
+        [tr("Transformador de 6:1 en ferrita"), tr("Núcleo FT240-43 con relación de vueltas 1:2,45 y el coaxial por un choke 1:1 aparte"), tr("Da casi 1:1 de ROE en la banda")],
+    ]
+    tabla(hoja, 14, 46, [0, 56, 130], [tr("Montaje"), tr("Cómo"), tr("Nota")], filas, 182)
+    seccion(hoja, 14, 76, tr("DÓNDE VA"), tr("Al pie del dipolo, en el centro del hilo de abajo"), VERDE)
+    pasos = [tr("• El dipolo plegado se abre en el centro del hilo de abajo: cada punta va a un borne del transformador."),
+             tr("• El hilo de arriba va entero, sin abrir, y se une al de abajo en los dos extremos con un tramo de la misma sección."),
+             tr("• Un choke 1:1 en el coaxial, a unos 3–5 m, quita lo que el transformador no corte.")]
+    hoja.anadir(Texto(14, 88, "\n".join(pasos), 6.3))
+    seccion(hoja, 14, 112, tr("AJUSTE"), tr("La ROE de la hoja 1 es contra 300 Ω; contra 50 Ω el dipolo plegado da ≈ 6:1"), VERDE)
+    pasos = [tr("1. Mide con el VNA en el coaxial de 50 Ω: la resonancia mínima debe caer dentro de la banda."),
+             tr("2. Si resuena baja, acorta los dos hilos lo mismo (un 1 % de largo es un 1 % de frecuencia)."),
+             tr("3. Con la antena puesta, la ROE no debe cambiar al tocar el coaxial: si cambia, falta choke.")]
+    hoja.anadir(Texto(14, 124, "\n".join(pasos), 6.3))
     regla(hoja, 14, 244)
     return hoja
 

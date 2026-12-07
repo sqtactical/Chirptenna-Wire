@@ -82,5 +82,7 @@
  "yagi_hf": 11.9,
  "qfh": 4.1,
  "romboidal": 14.0,
- "bucle_cuadro": -30.9
+ "bucle_cuadro": -30.9,
+ "plegado_hf": 6.0,
+ "delta_hf": 1.1
 }

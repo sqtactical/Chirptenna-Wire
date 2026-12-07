@@ -1,0 +1,45 @@
+{
+  "tipo": "delta_hf",
+  "f_MHz": 7.1,
+  "diametro_mm": 2.0,
+  "geometria": {
+    "lado_mm": 14801.30256722817,
+    "altura_mm": 3000.0,
+    "suelo": "normal"
+  },
+  "nombre": "delta_hf_7.1",
+  "material": "varilla de latón o aluminio",
+  "resultados": {
+    "motor": "PyNEC",
+    "z0_ohm": 100.0,
+    "f_MHz": 7.1,
+    "r_ohm": 147.03805755462218,
+    "x_ohm": -8.14007526346665,
+    "roe": 1.478724484779199,
+    "ganancia_dBi": 1.0622247266435092,
+    "bandas": [
+      {
+        "banda": "40 m",
+        "f_MHz": 7.1,
+        "r_ohm": 147.03805755462218,
+        "x_ohm": -8.14007526346665,
+        "roe": 1.478724484779199,
+        "roe_max": 1.7265817057940565,
+        "ganancia_dBi": 1.0622247266435092
+      }
+    ]
+  },
+  "estado": "Simulado",
+  "plano": {
+    "papel": "A4",
+    "grandes": "mosaico",
+    "orientacion": "auto",
+    "solape_mm": 10.0,
+    "unidades": "mm",
+    "idioma": "es",
+    "sobrante_mm": null
+  },
+  "version": 1,
+  "cable": null,
+  "medida": null
+}

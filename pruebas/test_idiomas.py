@@ -67,6 +67,8 @@ DISENOS = {
     "vinv_cargada": lambda i: disenar("vinv_cargada", 3.65, 4.0, ajustar=False, idioma=i, altura_m=14),
     "efhw_trampa": lambda i: disenar("efhw_trampa", 7.1, 2.0, ajustar=False, idioma=i, bandas=["40 m", "30 m"]),
     "loop_hf": lambda i: disenar("loop_hf", 7.1, 2.0, ajustar=False, idioma=i),
+    "plegado_hf": lambda i: disenar("plegado_hf", 7.1, 2.0, ajustar=False, idioma=i),
+    "delta_hf": lambda i: disenar("delta_hf", 7.1, 2.0, ajustar=False, idioma=i),
     "yagi_hf": lambda i: disenar("yagi_hf", 14.15, 25.0, ajustar=False, idioma=i),
     "qfh": lambda i: disenar("qfh", 137.5, 4.0, ajustar=False, idioma=i),
     "romboidal": lambda i: disenar("romboidal", 14.2, 2.0, ajustar=False, idioma=i),

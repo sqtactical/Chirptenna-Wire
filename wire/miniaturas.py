@@ -177,6 +177,14 @@ MINIATURAS = {
 <line x1="6" y1="54" x2="114" y2="54" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3"/>
 <path d="M30 36 L82 36 L98 20 L46 20 Z" stroke="{COBRE}" stroke-width="3" fill="none"/>
 <line x1="56" y1="36" x2="56" y2="54" stroke="currentColor" stroke-width="1.4"/></svg>''',
+    "plegado_hf": f'''<svg {_CAB}>
+<line x1="6" y1="54" x2="114" y2="54" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3"/>
+<line x1="60" y1="54" x2="60" y2="30" stroke="currentColor" stroke-width="1.6"/>
+<path d="M12 20 H108 V28 H12 Z" stroke="{COBRE}" stroke-width="3" fill="none"/><rect x="55" y="25" width="10" height="8" rx="1.5" stroke="currentColor" stroke-width="1.3"/></svg>''',
+    "delta_hf": f'''<svg {_CAB}>
+<line x1="6" y1="54" x2="114" y2="54" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M28 46 L92 46 L60 8 Z" stroke="{COBRE}" stroke-width="3" fill="none"/>
+<rect x="24" y="42" width="8" height="8" rx="1.5" stroke="currentColor" stroke-width="1.3"/></svg>''',
     "yagi_hf": f'''<svg {_CAB}>
 <line x1="6" y1="54" x2="114" y2="54" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3"/>
 <line x1="16" y1="30" x2="104" y2="30" stroke="currentColor" stroke-width="1.6"/>

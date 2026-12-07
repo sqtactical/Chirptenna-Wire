@@ -1125,7 +1125,7 @@ def colineal_bibanda(f_baja: float, f_alta: float, diametro_mm: float, secciones
 
 # ---------------------------------------------------------------- HF: dipolos sobre suelo real
 
-TIPOS_HF = ("efhw", "dipolo_hf", "vinv_hf", "abanico", "trampas", "g5rv", "vertical_hf", "windom")
+TIPOS_HF = ("efhw", "dipolo_hf", "plegado_hf", "delta_hf", "vinv_hf", "abanico", "trampas", "g5rv", "vertical_hf", "windom")
 DIPOLO_HF_LARGO, VINV_HF_BRAZO, VINV_HF_APERTURA = 0.475, 0.235, 110.0   # en λ (largo total, cada brazo) y grados
 ABANICO_SEP_MM = 300.0                                                    # separación vertical entre los hilos de dos bandas
 TRAMPA_LARGO_MM, TRAMPA_Z_OHM, TRAMPA_Q = 100.0, 330.0, 100.0           # largo físico de la bobina, X de L y C, Q de la trampa
@@ -1356,6 +1356,53 @@ def loop_hf(f_MHz: float, diametro_mm: float, lado_mm: float | None = None, altu
     return Modelo("Lazo de onda completa de HF", f_MHz, hilos, Puerto(1, n // 2 + 1), barrido=barrido, suelo=SUELOS[suelo],
                   comentarios=(f"Lazo cuadrado de onda completa a {f_MHz:g} MHz, hilo de {diametro_mm:g} mm, horizontal a {h:g} m sobre suelo {suelo}",
                                f"Lado {lado:.2f} m, perimetro {4 * lado:.2f} m; la ROE va contra {LOOP_HF_Z:g} ohm (balun 2:1 ideal)"))
+
+
+PLEG_SEP_MM, PLEG_Z, PLEG_LARGO = 30.0, 300.0, 0.46     # separación de los dos hilos, impedancia de la ROE (≈ 4 × 73 Ω) y largo en λ
+
+
+def plegado_hf_por_defecto(f_MHz: float, altura_m: float = 10.0, suelo: str = "normal") -> dict:
+    return {"largo_mm": PLEG_LARGO * 299792.458 / f_MHz, "sep_mm": PLEG_SEP_MM, "altura_mm": altura_m * 1000, "suelo": suelo}
+
+
+def plegado_hf(f_MHz: float, diametro_mm: float, largo_mm: float | None = None, sep_mm: float = PLEG_SEP_MM, altura_mm: float = 10000.0,
+               suelo: str = "normal", barrido: Barrido | None = None, densidad: float = 1.0) -> Modelo:
+    """Dipolo plegado horizontal de HF (dos hilos paralelos unidos en los extremos, el de abajo con la fuente en el centro) a `altura_mm`
+    sobre suelo real. Da unos 300 Ω: la ROE se calcula contra 300 Ω (transformador 6:1 o línea de 300 Ω con balun 4:1, fuera del modelo)."""
+    _comprobar_hf(f_MHz, diametro_mm, altura_mm, suelo)
+    if sep_mm < 6 * diametro_mm:
+        raise ValueError("la separación de los hilos del dipolo plegado debe ser de al menos 6 diámetros")
+    largo = (largo_mm or plegado_hf_por_defecto(f_MHz)["largo_mm"]) / 1000
+    h, s, r = altura_mm / 1000, sep_mm / 1000, diametro_mm / 2000
+    n = max(3, round(largo / (_paso_hf(f_MHz) / densidad)))
+    n += 1 - n % 2
+    hilos = (Hilo((-largo / 2, 0, h), (largo / 2, 0, h), r, n), Hilo((-largo / 2, 0, h + s), (largo / 2, 0, h + s), r, n),
+             Hilo((-largo / 2, 0, h), (-largo / 2, 0, h + s), r, 1), Hilo((largo / 2, 0, h), (largo / 2, 0, h + s), r, 1))
+    return Modelo("Dipolo plegado de HF", f_MHz, hilos, Puerto(1, n // 2 + 1), barrido=barrido, suelo=SUELOS[suelo],
+                  comentarios=(f"Dipolo plegado de HF a {f_MHz:g} MHz, hilo de {diametro_mm:g} mm, hilos a {sep_mm:g} mm, a {h:g} m sobre suelo {suelo}",
+                               f"Largo {largo:.2f} m; la ROE va contra {PLEG_Z:g} ohm (transformador 6:1 ideal)"))
+
+
+DELTA_HF_PERIMETRO = 1.02                                 # en λ; la Z y la ROE son las del lazo horizontal (100 Ω, balun 2:1 ideal)
+
+
+def delta_hf_por_defecto(f_MHz: float, altura_m: float = 3.0, suelo: str = "normal") -> dict:
+    return {"lado_mm": DELTA_HF_PERIMETRO * 299792.458 / f_MHz / 3, "altura_mm": altura_m * 1000, "suelo": suelo}
+
+
+def delta_hf(f_MHz: float, diametro_mm: float, lado_mm: float | None = None, altura_mm: float = 3000.0, suelo: str = "normal",
+             barrido: Barrido | None = None, densidad: float = 1.0) -> Modelo:
+    """Delta loop de HF: triángulo equilátero de ≈ 1 λ de perímetro en un plano vertical, con la base a `altura_mm` sobre suelo real y el
+    vértice arriba. La fuente en el primer segmento de la base, en una esquina baja. La ROE se calcula contra 100 Ω (balun 2:1 ideal)."""
+    _comprobar_hf(f_MHz, diametro_mm, altura_mm, suelo)
+    lado = (lado_mm or delta_hf_por_defecto(f_MHz)["lado_mm"]) / 1000
+    h, r = altura_mm / 1000, diametro_mm / 2000
+    n = max(5, round(lado / (_paso_hf(f_MHz) / densidad)))
+    a, b, c = (-lado / 2, 0, h), (lado / 2, 0, h), (0, 0, h + lado * math.sqrt(3) / 2)
+    hilos = (Hilo(a, b, r, n), Hilo(b, c, r, n), Hilo(c, a, r, n))
+    return Modelo("Delta loop de HF", f_MHz, hilos, Puerto(1, 1), barrido=barrido, suelo=SUELOS[suelo],
+                  comentarios=(f"Delta loop de HF a {f_MHz:g} MHz, hilo de {diametro_mm:g} mm, base a {h:g} m sobre suelo {suelo}, vertice a {c[2]:.1f} m",
+                               f"Lado {lado:.2f} m, perimetro {3 * lado:.2f} m; la ROE va contra {LOOP_HF_Z:g} ohm (balun 2:1 ideal)"))
 
 
 YAGI_HF_ELEMENTOS = (2, 3)

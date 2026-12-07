@@ -7,7 +7,7 @@ from wire.diseno import CATEGORIAS, ESTADO_TIPO, RESUMEN, disenar
 from wire.modelo import Barrido
 
 necesita_motor = pytest.mark.skipif(not motor.disponible(), reason="PyNEC no está instalado")
-TIPOS = ("vinv_cargada", "efhw_trampa", "loop_hf", "yagi_hf", "qfh", "romboidal", "bucle_cuadro")
+TIPOS = ("vinv_cargada", "efhw_trampa", "loop_hf", "plegado_hf", "delta_hf", "yagi_hf", "qfh", "romboidal", "bucle_cuadro")
 
 
 def _z(m, f, z0=50.0):
@@ -17,7 +17,7 @@ def _z(m, f, z0=50.0):
 # ---------------------------------------------------------------- sin motor
 
 @pytest.mark.parametrize("tipo, f, d, kw", [("vinv_cargada", 3.65, 4.0, {"altura_m": 14}), ("efhw_trampa", 7.1, 2.0, {"bandas": ["40 m", "30 m"]}),
-                                           ("loop_hf", 7.1, 2.0, {}), ("yagi_hf", 14.15, 25.0, {}), ("qfh", 137.5, 4.0, {}),
+                                           ("loop_hf", 7.1, 2.0, {}), ("plegado_hf", 7.1, 2.0, {}), ("delta_hf", 7.1, 2.0, {}), ("yagi_hf", 14.15, 25.0, {}), ("qfh", 137.5, 4.0, {}),
                                            ("romboidal", 14.2, 2.0, {}), ("bucle_cuadro", 1.0, 3.0, {})])
 def test_el_nec_es_ascii_y_se_lee(tipo, f, d, kw):
     texto = nec.exportar(disenar(tipo, f, d, ajustar=False, **kw).modelo())
@@ -121,3 +121,25 @@ def test_vertical_de_hf_da_la_eficiencia_por_radiales():
     from wire.ajuste import ajustar_vertical_hf
     e = ajustar_vertical_hf(7.1, 3.0)["resultados"]["eficiencia_radiales"]
     assert set(e) == {"4", "8", "16", "32"} and all(0.05 < v < 0.9 for v in e.values())
+
+
+@necesita_motor
+def test_el_dipolo_plegado_da_300_ohm_y_converge():
+    d = disenar("plegado_hf", 7.1, 2.0)
+    g, b = d.geometria, d.resultados["bandas"][0]
+    assert d.resultados["z0_ohm"] == generadores.PLEG_Z and b["roe"] < 1.3 and 250 < b["r_ohm"] < 360
+    z1 = _z(generadores.plegado_hf(7.1, 2.0, g["largo_mm"], g["sep_mm"], g["altura_mm"], g["suelo"]), 7.1, 300.0)
+    z2 = _z(generadores.plegado_hf(7.1, 2.0, g["largo_mm"], g["sep_mm"], g["altura_mm"], g["suelo"], densidad=2.0), 7.1, 300.0)
+    assert abs(z1 - z2) / abs(z2) < 0.05
+    with pytest.raises(ValueError):
+        generadores.plegado_hf(7.1, 2.0, sep_mm=5.0)
+
+
+@necesita_motor
+def test_el_delta_loop_converge_y_da_unos_100_ohm():
+    d = disenar("delta_hf", 7.1, 2.0)
+    g, b = d.geometria, d.resultados["bandas"][0]
+    assert d.resultados["roe"] < 2.0 and 70 < b["r_ohm"] < 200
+    z1 = _z(generadores.delta_hf(7.1, 2.0, g["lado_mm"], g["altura_mm"], g["suelo"]), 7.1, 100.0)
+    z2 = _z(generadores.delta_hf(7.1, 2.0, g["lado_mm"], g["altura_mm"], g["suelo"], densidad=2.0), 7.1, 100.0)
+    assert abs(z1 - z2) / abs(z2) < 0.08

@@ -50,7 +50,7 @@ las decisiones pendientes están en [`docs/PROPUESTA.md`](docs/PROPUESTA.md); el
 | Hélice axial | **Simulado** en espacio libre con plano de malla (9 dBi, razón axial ≈ 1 dB; adaptador de λ/4 ideal), sin medir ni validar | 1 hoja A4: vista, lista de corte, Z, adaptador, ganancia y ROE |
 | Windom / OCFD (HF) | **Simulado** sobre suelo real con transformador 4:1 ideal, sin medir | 2 hojas A4: antena y ROE por banda (40/20/10 m), y el transformador 4:1 |
 | L invertida / vertical con T, top hat o bobina (160 m a 2200 m) | **Simulado** sobre suelo real con radiales y bobina de Q 200, sin medir; la pérdida del suelo de NEC2 en LF es optimista | 2 hojas A4: vista, lista de corte, bobina y red en L, eficiencia según radiales |
-| V invertida cargada / EFHW de dos bandas con trampa / lazo de onda completa (HF) | **Simulado** sobre suelo real con bobinas, trampa y transformadores ideales, sin medir | 2 a 4 hojas A4: vista, lista de corte, ROE por banda, balun o transformador y trampa |
+| V invertida cargada / EFHW de dos bandas con trampa / lazo de onda completa / dipolo plegado / delta loop (HF) | **Simulado** sobre suelo real con bobinas, trampa y transformadores ideales, sin medir | 2 a 4 hojas A4: vista, lista de corte, ROE por banda, balun o transformador y trampa |
 | Yagi de HF (2 o 3 elementos) / rómbica terminada | **Simulado** sobre suelo real (sin boom, mástil ni terminación real), sin medir | 1 hoja A4: vista desde arriba, lista de corte, ganancia y delante/detrás |
 | QFH (hélice cuadrifilar) | **Simulado** en espacio libre con línea de fase ideal, sin medir ni validar | 1 hoja A4: vista, lista de corte, ROE y razón axial |
 | Bucle de cuadro de recepción | **Simulado** sobre suelo real, de recepción, sin medir | 1 hoja A4: vista, lista de corte, L, C, Q y altura efectiva |
@@ -77,6 +77,7 @@ propia simulación, el cajetín da esa.
 | L invertida 160 m / vertical con sombrero 630 m / dipolo cargado 160 m | 1,0 / −0,2 / 2,1 (eficiencia 41 / 31 / 25 %) |
 | Beverage 160 m / bucle magnético 1 m en 80 m | −11,5 / −13,1 |
 | V invertida cargada 160 m / EFHW con trampa 40–30 m / lazo de onda completa 40 m | 1,3 / 5,7 / 6,7 |
+| Dipolo plegado 40 m / delta loop 40 m | 6,0 / 1,1 |
 | Yagi de HF de 3 el. 20 m / rómbica 20 m / QFH 137 MHz | 11,9 / 14,0 / 4,1 |
 | Quad cúbica de 2 elementos | 8,4 |
 | Cuatro dipolos apilados en fase | 9,6 |

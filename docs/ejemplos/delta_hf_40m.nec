@@ -1,0 +1,14 @@
+CM Delta loop de HF
+CM Delta loop de HF a 7.1 MHz, hilo de 2 mm, base a 3 m sobre suelo normal, vertice a 15.8 m
+CM Lado 14.80 m, perimetro 44.40 m; la ROE va contra 100 ohm (balun 2:1 ideal)
+CM Generado por Chirptenna Wire
+CE
+GW 1 39 -7.40065128 0 3 7.40065128 0 3 0.001
+GW 2 39 7.40065128 0 3 0 0 15.818304 0.001
+GW 3 39 0 0 15.818304 -7.40065128 0 3 0.001
+GE -1
+GN 2 0 0 0 13 0.005 0 0 0 0
+EX 0 1 1 0 1 0 0 0 0 0
+FR 0 1 0 0 7.1 0
+RP 0 19 72 1000 0 0 5 5 0 0
+EN

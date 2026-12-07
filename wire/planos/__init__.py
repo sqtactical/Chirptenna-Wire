@@ -26,7 +26,7 @@ GENERADORES = {"dipolo": dipolo.hojas, "jpole": jpole.hojas, "manga": coaxial.ho
                "trampas": hf_dipolos.hojas_hilo, "g5rv": hf_dipolos.hojas_hilo, "vertical_hf": hf_vertical.hojas, "cantenna": lata.hojas,
                "slim_jim": slim_helice.hojas_slim_jim, "helice": slim_helice.hojas_helice, "windom": hf_dipolos.hojas_hilo,
                "l_invertida": vertical_mf.hojas, "vertical_t": vertical_mf.hojas, "vertical_top_hat": vertical_mf.hojas, "vertical_acortada": vertical_mf.hojas,
-               "dipolo_cargado": hf_dipolos.hojas_hilo, "vinv_cargada": hf_dipolos.hojas_hilo, "efhw_trampa": hf.hojas_trampa, "loop_hf": hf_dipolos.hojas_hilo, "yagi_hf": yagi_hf.hojas, "qfh": qfh.hojas, "romboidal": romboidal.hojas, "bucle_cuadro": rx_hf.hojas_cuadro, "beverage": rx_hf.hojas_beverage, "bucle_magnetico": rx_hf.hojas_bucle}
+               "dipolo_cargado": hf_dipolos.hojas_hilo, "plegado_hf": hf_dipolos.hojas_hilo, "delta_hf": hf_dipolos.hojas_hilo, "vinv_cargada": hf_dipolos.hojas_hilo, "efhw_trampa": hf.hojas_trampa, "loop_hf": hf_dipolos.hojas_hilo, "yagi_hf": yagi_hf.hojas, "qfh": qfh.hojas, "romboidal": romboidal.hojas, "bucle_cuadro": rx_hf.hojas_cuadro, "beverage": rx_hf.hojas_beverage, "bucle_magnetico": rx_hf.hojas_bucle}
 
 
 def generar(diseno: Diseno, fecha: str | None = None) -> Plano:

@@ -1,0 +1,46 @@
+{
+  "tipo": "plegado_hf",
+  "f_MHz": 7.1,
+  "diametro_mm": 2.0,
+  "geometria": {
+    "largo_mm": 20050.78462360528,
+    "sep_mm": 30.0,
+    "altura_mm": 10000.0,
+    "suelo": "normal"
+  },
+  "nombre": "plegado_hf_7.1",
+  "material": "varilla de latón o aluminio",
+  "resultados": {
+    "motor": "PyNEC",
+    "z0_ohm": 300.0,
+    "f_MHz": 7.1,
+    "r_ohm": 314.589326175258,
+    "x_ohm": -1.813635809764612,
+    "roe": 1.049014364326534,
+    "ganancia_dBi": 6.010181173720635,
+    "bandas": [
+      {
+        "banda": "40 m",
+        "f_MHz": 7.1,
+        "r_ohm": 314.589326175258,
+        "x_ohm": -1.813635809764612,
+        "roe": 1.049014364326534,
+        "roe_max": 1.2716783417364603,
+        "ganancia_dBi": 6.010181173720635
+      }
+    ]
+  },
+  "estado": "Simulado",
+  "plano": {
+    "papel": "A4",
+    "grandes": "mosaico",
+    "orientacion": "auto",
+    "solape_mm": 10.0,
+    "unidades": "mm",
+    "idioma": "es",
+    "sobrante_mm": null
+  },
+  "version": 1,
+  "cable": null,
+  "medida": null
+}
