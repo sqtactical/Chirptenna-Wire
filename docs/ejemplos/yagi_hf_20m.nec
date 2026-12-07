@@ -1,0 +1,14 @@
+CM Yagi de HF
+CM Yagi de HF de 3 elementos a 14.15 MHz, tubo de 25 mm a 12 m sobre suelo normal
+CM Excitado 10.00 m, reflector 10.82 m a 4.70 m, director 8.93 m a 4.38 m
+CM Generado por Chirptenna Wire
+CE
+GW 1 51 -4.99863542 0 12 4.99863542 0 12 0.0125
+GW 2 54 -5.40896086 -4.70146608 12 5.40896086 -4.70146608 12 0.0125
+GW 3 45 -4.46514105 4.37516189 12 4.46514105 4.37516189 12 0.0125
+GE -1
+GN 2 0 0 0 13 0.005 0 0 0 0
+EX 0 1 26 0 1 0 0 0 0 0
+FR 0 1 0 0 14.15 0
+RP 0 19 72 1000 0 0 5 5 0 0
+EN

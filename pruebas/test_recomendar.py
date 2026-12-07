@@ -13,7 +13,7 @@ def test_vhf_ordena_por_ganancia_y_filtra_por_tamano():
     chicos = R.recomendar(145.0, tamano_max_m=1.0)
     assert chicos and all(f["tamano_m"] <= 1.0 for f in chicos) and len(chicos) < len(todos)
     buenos = R.recomendar(145.0, ganancia_min=8.0)
-    assert buenos and all(f["ganancia_dBi"] >= 8.0 for f in buenos) and {f["tipo"] for f in buenos} == {"yagi"}
+    assert buenos and all(f["ganancia_dBi"] >= 8.0 for f in buenos) and {f["tipo"] for f in buenos} == {"yagi", "helice"}
 
 
 def test_hf_y_rangos():

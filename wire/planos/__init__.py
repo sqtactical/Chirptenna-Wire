@@ -12,7 +12,7 @@ from datetime import date
 
 from ..diseno import Diseno
 from ..i18n import tr, usar
-from . import coaxial, colineal, comun, discone, dipolo, hf, hf_dipolos, hf_vertical, hilos, jpole, koch, lata
+from . import coaxial, colineal, comun, discone, dipolo, hf, hf_dipolos, hf_vertical, hilos, jpole, koch, lata, qfh, rx_hf, slim_helice, romboidal, vertical_mf, yagi_hf
 from .hoja import Hoja, Plano
 from .paginacion import decidir_papel
 from .pdf import a_pdf
@@ -23,7 +23,10 @@ GENERADORES = {"dipolo": dipolo.hojas, "jpole": jpole.hojas, "manga": coaxial.ho
                "vinv": hilos.hojas_vinv, "yagi": hilos.hojas_yagi, "yagi_bibanda": hilos.hojas_yagi_bibanda, "moxon": hilos.hojas_moxon, "quad": hilos.hojas_quad, "apilados": hilos.hojas_apilados, "delta": hilos.hojas_delta, "halo": hilos.hojas_halo, "yagi_apilada": hilos.hojas_yagi_apilada,"biconica": hilos.hojas_biconica,
                "torniquete": hilos.hojas_torniquete, "batwing": hilos.hojas_batwing,
                "efhw": hf.hojas, "dipolo_hf": hf_dipolos.hojas_hilo, "vinv_hf": hf_dipolos.hojas_hilo, "abanico": hf_dipolos.hojas_hilo,
-               "trampas": hf_dipolos.hojas_hilo, "g5rv": hf_dipolos.hojas_hilo, "vertical_hf": hf_vertical.hojas, "cantenna": lata.hojas}
+               "trampas": hf_dipolos.hojas_hilo, "g5rv": hf_dipolos.hojas_hilo, "vertical_hf": hf_vertical.hojas, "cantenna": lata.hojas,
+               "slim_jim": slim_helice.hojas_slim_jim, "helice": slim_helice.hojas_helice, "windom": hf_dipolos.hojas_hilo,
+               "l_invertida": vertical_mf.hojas, "vertical_t": vertical_mf.hojas, "vertical_top_hat": vertical_mf.hojas, "vertical_acortada": vertical_mf.hojas,
+               "dipolo_cargado": hf_dipolos.hojas_hilo, "vinv_cargada": hf_dipolos.hojas_hilo, "efhw_trampa": hf.hojas_trampa, "loop_hf": hf_dipolos.hojas_hilo, "yagi_hf": yagi_hf.hojas, "qfh": qfh.hojas, "romboidal": romboidal.hojas, "bucle_cuadro": rx_hf.hojas_cuadro, "beverage": rx_hf.hojas_beverage, "bucle_magnetico": rx_hf.hojas_bucle}
 
 
 def generar(diseno: Diseno, fecha: str | None = None) -> Plano:

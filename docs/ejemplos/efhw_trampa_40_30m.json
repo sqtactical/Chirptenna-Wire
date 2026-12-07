@@ -1,0 +1,67 @@
+{
+  "tipo": "efhw_trampa",
+  "f_MHz": 7.1,
+  "diametro_mm": 2.0,
+  "geometria": {
+    "f_baja_MHz": 7.1,
+    "f_alta_MHz": 10.125,
+    "interior_mm": 14296.825810658313,
+    "exterior_mm": 2964.806682349059,
+    "trampa_L_uH": 5.187272219291405,
+    "trampa_C_pF": 47.63335371250142,
+    "trampa_largo_mm": 100.0,
+    "contrapeso_mm": 1757.904971239912,
+    "altura_mm": 10000.0,
+    "relacion": 49.0,
+    "suelo": "normal",
+    "bandas": [
+      "40 m",
+      "30 m"
+    ],
+    "potencia_w": 100.0
+  },
+  "nombre": "efhw_trampa_7.1",
+  "material": "varilla de latón o aluminio",
+  "resultados": {
+    "motor": "PyNEC",
+    "z0_ohm": 2450.0,
+    "f_MHz": 7.1,
+    "r_ohm": 2528.044033108505,
+    "x_ohm": 190.06870285116435,
+    "roe": 1.0860380910298313,
+    "ganancia_dBi": 5.650699318848985,
+    "bandas": [
+      {
+        "banda": "40 m",
+        "f_MHz": 7.1,
+        "r_ohm": 2528.044033108505,
+        "x_ohm": 190.06870285116435,
+        "roe": 1.0860380910298313,
+        "roe_max": 1.7320915897592946,
+        "ganancia_dBi": 5.650699318848985
+      },
+      {
+        "banda": "30 m",
+        "f_MHz": 10.125,
+        "r_ohm": 2312.009324307088,
+        "x_ohm": -139.88576709341552,
+        "roe": 1.0860382483133122,
+        "roe_max": 1.1171862387832696,
+        "ganancia_dBi": 5.7454906277218685
+      }
+    ]
+  },
+  "estado": "Simulado",
+  "plano": {
+    "papel": "A4",
+    "grandes": "mosaico",
+    "orientacion": "auto",
+    "solape_mm": 10.0,
+    "unidades": "mm",
+    "idioma": "es",
+    "sobrante_mm": null
+  },
+  "version": 1,
+  "cable": null,
+  "medida": null
+}

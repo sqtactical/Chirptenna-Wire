@@ -123,6 +123,27 @@ def diagrama(modelo: Modelo, f_MHz: float | None = None):
     return np.array(patron.get_theta_angles()), np.array(patron.get_phi_angles()), g
 
 
+def eficiencia(modelo: Modelo, f_MHz: float | None = None) -> float:
+    """Fracción de la potencia de entrada que se radia (0 a 1): la integral del diagrama de ganancia sobre todo el espacio libre o,
+    con suelo real o plano de masa, sobre el hemisferio de arriba. Cuenta las pérdidas del hilo, de las bobinas y del suelo (las del
+    suelo, las que importan en MF y LF). Rejilla de 5° del diagrama: a pocos grados del horizonte, con suelo malo, el error no está medido.
+
+    Comprobado con un monopolo de λ/4 sobre suelo perfecto: 0,9996."""
+    import math
+
+    import numpy as np
+    th, ph, g = diagrama(modelo, f_MHz)
+    lineal = 10 ** (np.clip(g, -100.0, 60.0) / 10)
+    solo_arriba = modelo.suelo is not None or modelo.plano_masa
+    total = 0.0
+    for i, t in enumerate(th):
+        if solo_arriba and t > 90.0:
+            break
+        extremo = i == 0 or i == len(th) - 1 or (solo_arriba and t == 90.0)
+        total += (0.5 if extremo else 1.0) * math.sin(math.radians(t)) * float(lineal[i].sum())
+    return total * math.radians(th[1] - th[0]) * math.radians(ph[1] - ph[0]) / (4 * math.pi)
+
+
 def ejecutar_tarjetas(tarjetas: list[nec.Tarjeta], z0: float = Z0_POR_DEFECTO) -> Resultado:
     """Ejecuta en PyNEC una lista de tarjetas (las de `nec.leer`)."""
     contexto, frecuencias, con_diagrama = _contexto(tarjetas)

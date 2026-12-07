@@ -13,6 +13,7 @@ let plantilla3d = [];
 let aisladores = [];
 let categorias = [];
 let tiposHF = [];
+const mf = { l_invertida: 1.85, vertical_t: 0.4755, vertical_top_hat: 0.4755, vertical_acortada: 1.85, beverage: 1.85, bucle_magnetico: 3.65, bucle_cuadro: 1.0, yagi_hf: 14.15, romboidal: 14.2 };      // frecuencia de partida de los tipos de MF, LF y 160 m (MHz)
 let latas = [];
 let TEXTOS = {};
 let IDIOMA = 'es';
@@ -91,11 +92,11 @@ function entrada() {
                           lata_mm: $('tipo').value === 'cantenna' && $('lata-mm').value ? parseFloat($('lata-mm').value) : null,
                           largo_lata_mm: $('tipo').value === 'cantenna' && $('largo-lata').value ? parseFloat($('largo-lata').value) : null, vf_medido: $('vf').value ? parseFloat($('vf').value) : null,
                           elementos: $('tipo').value === 'yagi' ? parseInt($('elementos').value, 10) : (['colineal', 'colineal_bibanda'].includes($('tipo').value) ? parseInt($('secciones').value, 10) : null),
-                          relacion: $('tipo').value === 'efhw' ? parseInt($('relacion').value, 10) : null,
+                          relacion: ['efhw', 'efhw_trampa'].includes($('tipo').value) ? parseInt($('relacion').value, 10) : null,
                           altura_m: conSuelo() ? parseFloat($('altura').value) : null,
                           suelo: conSuelo() ? $('suelo').value : null,
-                          bandas: ['abanico', 'trampas'].includes($('tipo').value) ? $('bandas').value.split(',').map((s) => s.trim()).filter(Boolean) : null,
-                          potencia_w: $('tipo').value === 'efhw' ? parseFloat($('potencia').value) : null,
+                          bandas: ['abanico', 'trampas', 'efhw_trampa'].includes($('tipo').value) ? $('bandas').value.split(',').map((s) => s.trim()).filter(Boolean) : null,
+                          potencia_w: ['efhw', 'efhw_trampa'].includes($('tipo').value) ? parseFloat($('potencia').value) : null,
                           largo_max_m: $('tipo').value === 'efhw' && $('largo-max').value ? parseFloat($('largo-max').value) : null,
                           f_alta_MHz: $('tipo').value === 'colineal_bibanda' ? parseFloat($('f-alta').value) : null,
                           eje: $('tipo').value === 'yagi' ? $('eje').value : null,
@@ -232,17 +233,19 @@ $('tipo').onchange = () => {
     if (f < 400) { $('f').value = 2441.75; $('banda').value = ''; }
     $('lata-mm').value = ''; $('largo-lata').value = ''; $('lata-comun').value = '';
   }
-  else if (hf && !(f >= 1.8 && f <= 30)) { $('f').value = 7.1; $('banda').value = ''; }
+  else if (hf && mf[$('tipo').value] && [7.1, 145].includes(f)) { $('f').value = mf[$('tipo').value]; $('banda').value = ''; }     // MF, LF y 160 m: otra banda de partida
+  else if (hf && !(f >= (mf[$('tipo').value] ? 0.1 : 1.8) && f <= 30)) { $('f').value = 7.1; $('banda').value = ''; }
   else if (!hf && f < 30) { $('f').value = 145; $('banda').value = ''; }
   $('lata').classList.toggle('oculto', $('tipo').value !== 'cantenna');
   $('hf').classList.toggle('oculto', !conSuelo());
-  $('hf-bandas').classList.toggle('oculto', !['abanico', 'trampas'].includes($('tipo').value));
-  { const porDefecto = { vinv_hf: 12, vertical_hf: 2 }, h = parseFloat($('altura').value);      // el vértice va más alto; los radiales de la vertical, bajos
-    if ([10, 12, 2].includes(h)) $('altura').value = porDefecto[$('tipo').value] ?? 10; }
-  if ($('tipo').value === 'trampas') $('bandas').value = '40 m, 20 m';          // las trampas son de dos bandas
+  $('hf-bandas').classList.toggle('oculto', !['abanico', 'trampas', 'efhw_trampa'].includes($('tipo').value));
+  { const porDefecto = { vinv_hf: 12, vertical_hf: 2, l_invertida: 0.3, vertical_t: 0.3, vertical_top_hat: 0.3, vertical_acortada: 0.3, beverage: 2.5, yagi_hf: 12, romboidal: 15, bucle_cuadro: 1.5 }, h = parseFloat($('altura').value);      // el vértice va más alto; los radiales y el Beverage, bajos
+    if ([10, 12, 2, 0.3, 2.5, 15, 1.5].includes(h)) $('altura').value = porDefecto[$('tipo').value] ?? 10; }
+  if ($('tipo').value === 'efhw_trampa') $('bandas').value = '40 m, 30 m';
+  else if ($('tipo').value === 'trampas') $('bandas').value = '40 m, 20 m';          // las trampas son de dos bandas
   else if ($('tipo').value === 'abanico') $('bandas').value = '40 m, 20 m, 15 m';
   rotular(); ajustarEje(); $('gp').classList.toggle('oculto', $('tipo').value !== 'gp'); $('yagi').classList.toggle('oculto', $('tipo').value !== 'yagi'); $('colineal').classList.toggle('oculto', !['colineal', 'colineal_bibanda'].includes($('tipo').value)); $('bibanda').classList.toggle('oculto', $('tipo').value !== 'colineal_bibanda');
-  if ($('tipo').value === 'colineal_bibanda' && ![2, 4].includes(parseInt($('secciones').value, 10))) $('secciones').value = 4; $('efhw').classList.toggle('oculto', $('tipo').value !== 'efhw'); $('coaxial').classList.toggle('oculto', !coaxial.tipos.includes($('tipo').value)); };
+  if ($('tipo').value === 'colineal_bibanda' && ![2, 4].includes(parseInt($('secciones').value, 10))) $('secciones').value = 4; $('efhw').classList.toggle('oculto', !['efhw', 'efhw_trampa'].includes($('tipo').value)); $('coaxial').classList.toggle('oculto', !coaxial.tipos.includes($('tipo').value)); };
 $('generar').onclick = () => { hojaActual = 0; generar(); };
 $('eje').addEventListener('change', ajustarEje);
 $('f').addEventListener('input', ajustarEje);

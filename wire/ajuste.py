@@ -737,6 +737,22 @@ def ajustar_torniquete(f_MHz: float, diametro_mm: float) -> dict:
     return r
 
 
+def ajustar_qfh(f_MHz: float, diametro_mm: float) -> dict:
+    """QFH con |S11| mínimo a f y razón axial baja hacia el cénit: ajusta el radio y el alto de la hélice (la línea de fase queda en λ/4)."""
+    from .generadores import qfh, qfh_brazo_mm, qfh_por_defecto
+    p = qfh_por_defecto(f_MHz)
+    lam = 299792.458 / f_MHz
+    construir = lambda x: qfh(f_MHz, diametro_mm, radio_mm=x[0], alto_mm=x[1])  # noqa: E731
+    penal = lambda m: 0.03 * motor.razon_axial_dB(m, f_MHz)  # noqa: E731
+    valido = lambda x: 0.02 * lam < x[0] < 0.15 * lam and 0.1 * lam < x[1] < 0.6 * lam   # noqa: E731
+    x = _nm_gamma(f_MHz, construir, [p["radio_mm"], p["alto_mm"]], [0.01 * lam, 0.02 * lam], valido=valido, penalizacion=penal)
+    modelo = construir(x)
+    r = _con_resultados(modelo, f_MHz, {"radio_mm": x[0], "alto_mm": x[1], "z0_linea": p["z0_linea"], "vf_linea": p["vf_linea"], "linea_mm": p["linea_mm"],
+                                        "brazo_mm": qfh_brazo_mm(x[0], x[1])})
+    r["resultados"]["razon_axial_cenit_dB"] = motor.razon_axial_dB(modelo, f_MHz)
+    return r
+
+
 def ajustar_batwing(f_MHz: float, diametro_mm: float, radios: int = BAT_RADIOS) -> dict:
     """Batwing con |S11| mínimo a f: ajusta el largo de las alas (el ancho de la punta es proporcional) y mide la banda de ROE < 2."""
     p = batwing_por_defecto(f_MHz)
@@ -853,8 +869,14 @@ def ajustar_vertical_hf(f_MHz: float, diametro_mm: float, altura_m: float = 2.0,
 
     x, _ = nelder_mead(coste, [p["radiador_mm"], p["radial_mm"]], [0.02 * p["radiador_mm"], 0.04 * p["radial_mm"]], tolerancia=1e-5, iteraciones=200)
     x, _ = nelder_mead(coste, x, [0.005 * p["radiador_mm"], 0.01 * p["radial_mm"]], tolerancia=1e-7, iteraciones=200)
-    return _resultado_hf(construir(x), [banda_hf(f_MHz)], {"radiador_mm": x[0], "radial_mm": x[1], "radiales": p["radiales"],
-                                                           "altura_mm": altura_m * 1000, "suelo": suelo})
+    res = _resultado_hf(construir(x), [banda_hf(f_MHz)], {"radiador_mm": x[0], "radial_mm": x[1], "radiales": p["radiales"],
+                                                          "altura_mm": altura_m * 1000, "suelo": suelo})
+    # eficiencia (potencia que sale al espacio) según el número de radiales, con el mismo largo de radiador y de radial
+    efic = {str(n): motor.eficiencia(vertical_hf(f_MHz, diametro_mm, radiador_mm=x[0], radial_mm=x[1], radiales=n, altura_mm=altura_m * 1000, suelo=suelo), f_MHz)
+            for n in (4, 8, 16, 32)}
+    res["resultados"]["eficiencia_radiales"] = efic
+    res["resultados"]["eficiencia"] = efic["8"]
+    return res
 
 
 def ajustar_vinv_hf(f_MHz: float, diametro_mm: float, altura_m: float = 12.0, suelo: str = "normal", apertura: float = 110.0) -> dict:
@@ -921,6 +943,98 @@ def ajustar_trampas(f_MHz: float, diametro_mm: float, bandas: list[str], altura_
     x, _ = nelder_mead(coste, x, [0.004 * p["interior_mm"], 0.01 * p["exterior_mm"]], tolerancia=1e-7, iteraciones=250)
     geometria = {**p, "interior_mm": x[0], "exterior_mm": x[1], "bandas": [baja[0], alta[0]], "f_baja_MHz": f_baja}
     return _resultado_hf(construir(x), [baja, alta], geometria)
+
+
+def ajustar_efhw_trampa(f_MHz: float, diametro_mm: float, bandas: list[str], relacion: int = 49, altura_m: float = 10.0, suelo: str = "normal") -> dict:
+    """EFHW de dos bandas con una trampa: ajusta el tramo interior, el exterior y el contrapeso para la mejor ROE (contra 50 Ω × relación)
+    en el centro de las dos bandas; la trampa queda resonante en la banda alta."""
+    from .generadores import efhw_trampa, efhw_trampa_por_defecto
+    if len(bandas) != 2:
+        raise ValueError("la EFHW con trampa es de dos bandas")
+    baja, alta = sorted((banda_por_nombre(b) for b in bandas), key=lambda b: b[1])
+    f_baja, f_alta = (baja[1] + baja[2]) / 2, (alta[1] + alta[2]) / 2
+    p = efhw_trampa_por_defecto(f_baja, f_alta, relacion, altura_m, suelo)
+    z0 = Z0 * relacion
+
+    def construir(x):
+        return efhw_trampa(f_baja, diametro_mm, f_alta, x[0], x[1], p["trampa_L_uH"], p["trampa_C_pF"], contrapeso_mm=x[2],
+                           altura_mm=altura_m * 1000, suelo=suelo, relacion=relacion)
+
+    def coste(x):
+        if not (0.5 * p["interior_mm"] < x[0] < 1.4 * p["interior_mm"] and 0.1 * p["exterior_mm"] < x[1] < 3.0 * p["exterior_mm"]
+                and 0.0 <= x[2] <= 2.0 * p["contrapeso_mm"]):
+            return 10.0
+        m = construir(x)
+        return max(_gamma_en(m, f_baja, z0), _gamma_en(m, f_alta, z0)) + 0.3 * (_gamma_en(m, f_baja, z0) + _gamma_en(m, f_alta, z0))
+
+    paso = [0.02 * p["interior_mm"], 0.05 * p["exterior_mm"], 0.3 * p["contrapeso_mm"]]
+    x, _ = nelder_mead(coste, [p["interior_mm"], p["exterior_mm"], p["contrapeso_mm"]], paso, tolerancia=1e-5, iteraciones=200)
+    x, _ = nelder_mead(coste, x, [v / 5 for v in paso], tolerancia=1e-7, iteraciones=200)
+    geometria = {**p, "interior_mm": x[0], "exterior_mm": x[1], "contrapeso_mm": x[2], "bandas": [baja[0], alta[0]]}
+    return _resultado_hf(construir(x), [baja, alta], geometria, z0)
+
+
+def ajustar_loop_hf(f_MHz: float, diametro_mm: float, altura_m: float = 10.0, suelo: str = "normal") -> dict:
+    """Lazo cuadrado de onda completa horizontal: ajusta el lado para la mejor ROE contra 100 Ω (balun 2:1 ideal) en la banda."""
+    from .generadores import LOOP_HF_Z, loop_hf, loop_hf_por_defecto
+    p = loop_hf_por_defecto(f_MHz, altura_m, suelo)
+    construir = lambda x: loop_hf(f_MHz, diametro_mm, lado_mm=x[0], altura_mm=altura_m * 1000, suelo=suelo)  # noqa: E731
+    coste = lambda x: 10.0 if not 0.6 * p["lado_mm"] < x[0] < 1.4 * p["lado_mm"] else _gamma_en(construir(x), f_MHz, LOOP_HF_Z)  # noqa: E731
+    x, _ = nelder_mead(coste, [p["lado_mm"]], [0.01 * p["lado_mm"]], tolerancia=1e-5, iteraciones=150)
+    x, _ = nelder_mead(coste, x, [0.002 * p["lado_mm"]], tolerancia=1e-7, iteraciones=150)
+    return _resultado_hf(construir(x), [banda_hf(f_MHz)], {"lado_mm": x[0], "altura_mm": altura_m * 1000, "suelo": suelo}, LOOP_HF_Z)
+
+
+def ajustar_yagi_hf(f_MHz: float, diametro_mm: float, n_elementos: int = 3, altura_m: float = 12.0, suelo: str = "normal") -> dict:
+    """Yagi de HF de 2 o 3 elementos: ajusta el excitado, el reflector, el director y las separaciones para |S11| mínimo a f a 50 Ω,
+    sin bajar de 12 dB de delante/detrás (medido a 20° sobre el horizonte, el ángulo de salida de DX) ni de la ganancia mínima."""
+    from .generadores import YAGI_HF_DIR_ELEVACION, yagi_hf, yagi_hf_por_defecto
+    p = yagi_hf_por_defecto(f_MHz, n_elementos, altura_m, suelo)
+    lam = 299792.458 / f_MHz
+    tres = n_elementos == 3
+    claves = ["excitado_mm", "reflector_mm", "sep_reflector_mm"] + (["director_mm", "sep_director_mm"] if tres else [])
+
+    def construir(x):
+        return yagi_hf(f_MHz, diametro_mm, *x[:2], x[3] if tres else None, x[2], x[4] if tres else None, n_elementos, altura_m * 1000, suelo)
+
+    theta = 90.0 - YAGI_HF_DIR_ELEVACION
+
+    def penal(m):
+        frente, atras = motor.ganancias_en(m, f_MHz, [(theta, 90.0), (theta, 270.0)])
+        return 0.05 * max(0.0, 12.0 - (frente - atras))
+
+    def valido(x):
+        return (0.38 * lam < x[0] < 0.52 * lam and x[1] > x[0] and 0.05 * lam < x[2] < 0.35 * lam
+                and (not tres or (0.35 * lam < x[3] < x[0] * 1.02 and 0.05 * lam < x[4] < 0.35 * lam)))
+
+    x0 = [p[k] for k in claves]
+    x = _nm_gamma(f_MHz, construir, x0, [0.01 * lam, 0.01 * lam, 0.02 * lam] + ([0.01 * lam, 0.02 * lam] if tres else []), valido=valido, penalizacion=penal)
+    modelo = construir(x)
+    geometria = {**p, **{k: v for k, v in zip(claves, x)}}
+    r = _resultado_hf(modelo, [banda_hf(f_MHz)], geometria)
+    frente, atras = motor.ganancias_en(modelo, f_MHz, [(theta, 90.0), (theta, 270.0)])
+    r["resultados"].update({"ganancia_frente_dBi": frente, "relacion_delante_detras_dB": frente - atras, "elevacion_grados": YAGI_HF_DIR_ELEVACION})
+    return r
+
+
+def ajustar_romboidal(f_MHz: float, diametro_mm: float, altura_m: float = 15.0, suelo: str = "normal") -> dict:
+    """Rómbica terminada de patas de 2 λ y 35°: elige la resistencia de terminación (de 500 a 1100 Ω) que da la mejor combinación de ganancia
+    hacia delante y delante/detrás a 15° de elevación. La ROE va contra 800 Ω (transformador 16:1 ideal)."""
+    from .generadores import ROMB_ELEVACION, ROMB_Z, romboidal, romboidal_por_defecto
+    p = romboidal_por_defecto(f_MHz, altura_m, suelo)
+    theta = 90.0 - ROMB_ELEVACION
+    mejor = None
+    for rt in range(500, 1101, 100):
+        m = romboidal(f_MHz, diametro_mm, p["pata_mm"], p["angulo"], float(rt), p["altura_mm"], suelo)
+        frente, atras = motor.ganancias_en(m, f_MHz, [(theta, 0.0), (theta, 180.0)])
+        puntos = frente + 0.5 * (frente - atras)
+        if mejor is None or puntos > mejor[0]:
+            mejor = (puntos, rt, frente, atras)
+    _, rt, frente, atras = mejor
+    modelo = romboidal(f_MHz, diametro_mm, p["pata_mm"], p["angulo"], float(rt), p["altura_mm"], suelo)
+    r = _resultado_hf(modelo, [banda_hf(f_MHz)], {**p, "r_terminacion_ohm": float(rt)}, ROMB_Z)
+    r["resultados"].update({"ganancia_frente_dBi": frente, "relacion_delante_detras_dB": frente - atras, "elevacion_grados": ROMB_ELEVACION})
+    return r
 
 
 def ajustar_g5rv(f_MHz: float, diametro_mm: float, altura_m: float = 10.0, suelo: str = "normal") -> dict:
@@ -1041,3 +1155,312 @@ def ajustar_coco(f_MHz: float, cable, tramos: int = 4, afinar_geometria: bool = 
                        "ancho_roe2_MHz": barrido.frecuencias[b] - barrido.frecuencias[a],
                        "roe_sin_ajustar": roe0, "ganancia_sin_ajustar_dBi": g0},
     }
+
+
+# ---------------------------------------------------------------- Slim Jim, hélice axial y Windom / OCFD
+
+def ajustar_slim_jim(f_MHz: float, diametro_mm: float) -> dict:
+    """Slim Jim con |S11| mínimo a f a 50 Ω: ajusta el largo total, la altura del hueco y la toma (Nelder–Mead); separación y hueco fijos."""
+    from .generadores import slim_jim, slim_jim_por_defecto
+    p = slim_jim_por_defecto(f_MHz, diametro_mm)
+    lam = 299792.458 / f_MHz
+    construir = lambda x: slim_jim(f_MHz, diametro_mm, x[0], x[1], x[2], p["separacion_mm"], p["hueco_mm"])  # noqa: E731
+    x = _nm_gamma(f_MHz, construir, [p["largo_mm"], p["corto_mm"], p["toma_mm"]], [0.02 * lam, 0.01 * lam, 0.01 * lam],
+                  valido=lambda x: 0 < x[2] < x[1] and x[1] + p["hueco_mm"] < x[0])
+
+    def sens(m, f0):
+        recortado = slim_jim(f_MHz, diametro_mm, x[0] - 10, x[1], x[2], p["separacion_mm"], p["hueco_mm"])
+        corto = slim_jim(f_MHz, diametro_mm, x[0], x[1] - 10, x[2], p["separacion_mm"], p["hueco_mm"])
+        return {"sensibilidad_MHz_por_mm": (minimo_roe(recortado, 0.9 * f_MHz, 1.15 * f_MHz) - f0) / 10,
+                "sensibilidad_pieza": "punta del hilo largo",
+                "sensibilidad_corto_MHz_por_mm": (minimo_roe(corto, 0.9 * f_MHz, 1.15 * f_MHz) - f0) / 10}
+
+    geometria = {"largo_mm": x[0], "corto_mm": x[1], "toma_mm": x[2], "separacion_mm": p["separacion_mm"], "hueco_mm": p["hueco_mm"]}
+    return _con_resultados(construir(x), f_MHz, geometria, sens)
+
+
+def _roe_con_adaptador(z: complex, zt: float) -> float:
+    """ROE a 50 Ω tras un transformador de λ/4 ideal de impedancia `zt` (a la frecuencia de diseño): la carga que ve el cable es zt²/z."""
+    zc = zt ** 2 / z
+    g = abs((zc - Z0) / (zc + Z0))
+    return _roe_de(g)
+
+
+def ajustar_helice(f_MHz: float, diametro_mm: float, vueltas: int = 6) -> dict:
+    """Hélice axial: ajusta el radio de la hélice (la circunferencia, ≈ λ) para poca reactancia y la mayor ganancia en
+    el eje (se piden 9 dBi). El paso (0,23 λ) y el plano de masa quedan fijos. La impedancia directa es
+    de unos 100–250 Ω: `z_adaptador_ohm` es la del adaptador de λ/4 (√(50·R)) que la lleva a 50 Ω."""
+    from .generadores import helice, helice_por_defecto
+    p = helice_por_defecto(f_MHz, vueltas)
+    lam = 299792.458 / f_MHz
+    construir = lambda x: helice(f_MHz, diametro_mm, vueltas, x[0], p["paso_mm"], p["plano_mm"], p["hueco_mm"])  # noqa: E731
+
+    def coste(x):
+        if not 0.8 * p["radio_mm"] < x[0] < 1.2 * p["radio_mm"]:
+            return 10.0
+        m = construir(x)
+        z = motor.simular(m, Barrido(f_MHz, f_MHz, 1), diagrama=False).z[0]
+        eje = motor.ganancias_en(m, f_MHz, [(0.0, 0.0)])[0]
+        return 0.1 * abs(z.imag) / max(z.real, 1.0) + 0.05 * max(0.0, 9.0 - eje)       # poca reactancia y ganancia en el eje
+
+    x, _ = nelder_mead(coste, [p["radio_mm"]], [0.03 * p["radio_mm"]], tolerancia=1e-5, iteraciones=40)
+    modelo = construir(x)
+    centro = motor.simular(modelo, Barrido(f_MHz, f_MHz, 1), diagrama=True)
+    z = centro.z[0]
+    zt = math.sqrt(Z0 * z.real)
+    barrido = motor.simular(modelo, Barrido(f_MHz * 0.7, f_MHz * 1.4, 36), diagrama=False)
+    roes = [_roe_con_adaptador(zz, zt) for zz in barrido.z]
+    atras = motor.ganancias_en(modelo, f_MHz, [(0.0, 0.0), (180.0, 0.0)])
+    ra = motor.razon_axial_dB(modelo, f_MHz)
+    buenas = [f for f, r in zip(barrido.frecuencias, roes) if r < 2.0]
+    resultados = {"motor": "PyNEC", "z0_ohm": Z0, "f_MHz": f_MHz, "r_ohm": z.real, "x_ohm": z.imag, "roe_directa": centro.roe[0],
+                  "roe": _roe_con_adaptador(z, zt), "s11_dB": 20 * math.log10(max(1e-6, (_roe_con_adaptador(z, zt) - 1) / (_roe_con_adaptador(z, zt) + 1))),
+                  "z_adaptador_ohm": zt, "ganancia_dBi": centro.ganancia_max[0], "ganancia_eje_dBi": atras[0],
+                  "relacion_delante_detras_dB": atras[0] - atras[1], "razon_axial_dB": ra,
+                  "f_inferior_roe2_MHz": min(buenas) if buenas else 0.0, "f_superior_roe2_MHz": max(buenas) if buenas else 0.0,
+                  "barrido": {"f_MHz": list(barrido.frecuencias), "roe": roes}}
+    geometria = {"radio_mm": x[0], "paso_mm": p["paso_mm"], "plano_mm": p["plano_mm"], "hueco_mm": p["hueco_mm"], "vueltas": float(vueltas)}
+    return {"geometria": geometria, "resultados": resultados}
+
+
+def ajustar_windom(f_MHz: float, diametro_mm: float, altura_m: float = 10.0, suelo: str = "normal", relacion: int = 4) -> dict:
+    """Windom / OCFD: ajusta el largo y la posición de la fuente (entre 0,28 y 0,38 del largo) para la menor ROE, contra 50 Ω × `relacion`
+    (transformador ideal), en la banda de diseño y en sus armónicos pares (los impares caen en un máximo de impedancia)."""
+    from .generadores import bandas_windom, windom, windom_por_defecto
+    p = windom_por_defecto(f_MHz, altura_m, suelo, relacion)
+    z0 = Z0 * relacion
+    bandas = bandas_windom(f_MHz)
+    centros = [f_MHz if a <= f_MHz <= b else (a + b) / 2 for _, a, b in bandas]
+    pesos = [1.5 if a <= f_MHz <= b else 1.0 for _, a, b in bandas]
+    construir = lambda x: windom(f_MHz, diametro_mm, largo_mm=x[0], posicion=x[1], altura_mm=altura_m * 1000, suelo=suelo)  # noqa: E731
+
+    def coste(x):
+        if not (0.8 * p["largo_mm"] < x[0] < 1.2 * p["largo_mm"] and 0.28 <= x[1] <= 0.38):
+            return 10.0
+        m = construir(x)
+        g = [w * _gamma_en(m, f, z0) for w, f in zip(pesos, centros)]
+        return 0.7 * max(g) + 0.3 * sum(g) / len(g)
+
+    x, _ = nelder_mead(coste, [p["largo_mm"], p["posicion"]], [0.02 * p["largo_mm"], 0.02], tolerancia=1e-5, iteraciones=120)
+    x, _ = nelder_mead(coste, x, [0.004 * p["largo_mm"], 0.005], tolerancia=1e-7, iteraciones=120)
+    geometria = {"largo_mm": x[0], "posicion": x[1], "altura_mm": altura_m * 1000, "suelo": suelo, "relacion": float(relacion)}
+    return _resultado_hf(construir(x), bandas, geometria, z0)
+
+
+# ---------------------------------------------------------------- verticales de MF, LF y 160 m (L invertida, T, top hat, acortada)
+
+def _adaptacion_L(r_ohm: float) -> tuple[float, float]:
+    """Red en L (condensador en paralelo en el lado de 50 Ω y la inductancia en serie con la antena) que lleva `r_ohm` (< 50 Ω) a 50 Ω:
+    devuelve (X serie, Q). Si r ≥ 50 no hace falta red: (0, 0)."""
+    if r_ohm >= Z0:
+        return 0.0, 0.0
+    xs = math.sqrt(r_ohm * (Z0 - r_ohm))
+    return xs, xs / r_ohm
+
+
+def _roe_con_condensador(z: complex, c_F: float, f_MHz: float) -> float:
+    """ROE a 50 Ω de la antena `z` con un condensador en paralelo (el de la red en L)."""
+    y = 1 / z + 2j * math.pi * f_MHz * 1e6 * c_F
+    return _roe_de(abs((1 / y - Z0) / (1 / y + Z0)))
+
+
+def ajustar_vertical_mf(f_MHz: float, diametro_mm: float, sombrero: str, altura_m: float = 0.3, suelo: str = "normal") -> dict:
+    """Vertical de MF, LF o 160 m con radiales tendidos sobre suelo real.
+
+    - `L` (L invertida): sin bobina; ajusta el largo del hilo horizontal para la menor ROE a 50 Ω.
+    - `T`, `paraguas` (top hat) y `ninguno` (acortada): una bobina de carga en la base (Q 200) cancela la reactancia y deja una
+      inductancia en serie (red en L) que, con un condensador en paralelo ideal, lleva la resistencia de entrada a 50 Ω.
+    Los resultados traen la **eficiencia** (`motor.eficiencia`: lo que se radia hacia arriba, sin la onda de superficie; con el suelo de
+    NEC2 las pérdidas del suelo en LF salen optimistas) y la que daría con 8, 32 y 64 radiales."""
+    from .generadores import MF_TIPOS, vertical_mf, vertical_mf_por_defecto
+    if sombrero not in ("L", "T", "paraguas", "ninguno"):
+        raise ValueError("sombrero desconocido")
+    p = vertical_mf_por_defecto(f_MHz, sombrero, altura_m, suelo)
+    omega = 2 * math.pi * f_MHz * 1e6
+    kw = dict(alto_mm=p["alto_mm"], radios=int(p["radios"]), radiales=int(p["radiales"]), radial_mm=p["radial_mm"], altura_mm=p["altura_mm"], suelo=suelo)
+    c_pF = 0.0
+    if sombrero == "L":
+        lh0 = max(p["largo_sombrero_mm"], 1000.0)
+
+        def construir(x):
+            return vertical_mf(f_MHz, diametro_mm, "L", largo_sombrero_mm=x[0], **kw)
+
+        def coste(x):
+            return 10.0 if not 0.2 * lh0 < x[0] < 2.5 * lh0 else _gamma_en(construir(x), f_MHz)
+
+        x, _ = nelder_mead(coste, [lh0], [0.05 * lh0], tolerancia=1e-6, iteraciones=80)
+        x, _ = nelder_mead(coste, x, [0.01 * lh0], tolerancia=1e-8, iteraciones=80)
+        lh, bobina = x[0], 0.0
+        modelo = construir(x)
+        z = motor.simular(modelo, Barrido(f_MHz, f_MHz, 1), diagrama=False).z[0]
+    else:
+        lh = p["largo_sombrero_mm"]
+        sin = vertical_mf(f_MHz, diametro_mm, sombrero, largo_sombrero_mm=lh, **kw)
+        z0 = motor.simular(sin, Barrido(f_MHz, f_MHz, 1), diagrama=False).z[0]
+        rc = 0.0
+        for _ in range(6):                                         # la resistencia de la bobina sube R, y R fija la red en L
+            xs, _q = _adaptacion_L(z0.real + rc)
+            l_h = max((xs - z0.imag) / omega, 1e-9)
+            rc = omega * l_h / MF_Q
+        bobina = l_h * 1e6
+        modelo = vertical_mf(f_MHz, diametro_mm, sombrero, largo_sombrero_mm=lh, bobina_uH=bobina, q_bobina=MF_Q, **kw)
+        z = motor.simular(modelo, Barrido(f_MHz, f_MHz, 1), diagrama=False).z[0]
+        xs, q = _adaptacion_L(z.real)
+        c_pF = q / (omega * Z0) * 1e12 if q else 0.0
+    c_F = c_pF * 1e-12
+    ancho = 0.05 if f_MHz > 1.0 else 0.02
+    barrido = motor.simular(modelo, Barrido(f_MHz * (1 - ancho), f_MHz * (1 + ancho), 41), diagrama=False)
+    roes = [_roe_con_condensador(zz, c_F, ff) if c_F else r for zz, ff, r in zip(barrido.z, barrido.frecuencias, barrido.roe)]
+    centro = motor.simular(modelo, Barrido(f_MHz, f_MHz, 1), diagrama=True)
+    roe = _roe_con_condensador(z, c_F, f_MHz) if c_F else centro.roe[0]
+    buenas = [f for f, r in zip(barrido.frecuencias, roes) if r < 2.0]
+    eficiencias = {"16": motor.eficiencia(modelo, f_MHz)}
+    for n in (8, 32, 64):
+        eficiencias[str(n)] = motor.eficiencia(vertical_mf(f_MHz, diametro_mm, sombrero, largo_sombrero_mm=lh, bobina_uH=bobina,
+                                                           q_bobina=MF_Q, **{**kw, "radiales": n}), f_MHz)
+    resultados = {"motor": "PyNEC", "z0_ohm": Z0, "f_MHz": f_MHz, "r_ohm": z.real, "x_ohm": z.imag, "roe": roe,
+                  "s11_dB": 20 * math.log10(max(1e-6, (roe - 1) / (roe + 1))), "roe_sin_adaptador": centro.roe[0],
+                  "ganancia_dBi": centro.ganancia_max[0], "eficiencia": eficiencias["16"], "eficiencia_radiales": eficiencias,
+                  "c_adaptador_pF": c_pF, "r_bobina_ohm": omega * bobina * 1e-6 / MF_Q if bobina else 0.0,
+                  "f_inferior_roe2_kHz": min(buenas) * 1000 if buenas else 0.0, "f_superior_roe2_kHz": max(buenas) * 1000 if buenas else 0.0,
+                  "barrido": {"f_MHz": list(barrido.frecuencias), "roe": roes}}
+    geometria = {**p, "largo_sombrero_mm": lh, "bobina_uH": bobina, "q_bobina": MF_Q if bobina else 0.0}
+    return {"geometria": geometria, "resultados": resultados}
+
+
+MF_Q = 200.0                                                       # Q de la bobina de carga (aire, bien hecha)
+
+
+def ajustar_l_invertida(f_MHz: float, diametro_mm: float, altura_m: float = 0.3, suelo: str = "normal") -> dict:
+    return ajustar_vertical_mf(f_MHz, diametro_mm, "L", altura_m, suelo)
+
+
+def ajustar_vertical_t(f_MHz: float, diametro_mm: float, altura_m: float = 0.3, suelo: str = "normal") -> dict:
+    return ajustar_vertical_mf(f_MHz, diametro_mm, "T", altura_m, suelo)
+
+
+def ajustar_vertical_top_hat(f_MHz: float, diametro_mm: float, altura_m: float = 0.3, suelo: str = "normal") -> dict:
+    return ajustar_vertical_mf(f_MHz, diametro_mm, "paraguas", altura_m, suelo)
+
+
+def ajustar_vertical_acortada(f_MHz: float, diametro_mm: float, altura_m: float = 0.3, suelo: str = "normal") -> dict:
+    return ajustar_vertical_mf(f_MHz, diametro_mm, "ninguno", altura_m, suelo)
+
+
+
+# ---------------------------------------------------------------- dipolo cargado, Beverage y bucle magnético
+
+def ajustar_vinv_cargada(f_MHz: float, diametro_mm: float, altura_m: float = 12.0, suelo: str = "normal") -> dict:
+    """V invertida cargada: el dipolo cargado con los brazos caídos (apertura de 120°) y el vértice en un mástil."""
+    from .generadores import VCARG_APERTURA
+    return ajustar_dipolo_cargado(f_MHz, diametro_mm, altura_m, suelo, apertura=VCARG_APERTURA)
+
+
+def ajustar_dipolo_cargado(f_MHz: float, diametro_mm: float, altura_m: float = 10.0, suelo: str = "normal", apertura: float = 180.0) -> dict:
+    """Dipolo de 0,33 λ con una bobina por brazo: busca la inductancia (la primera) que da reactancia cero a f, y da la eficiencia
+    (con las bobinas de Q 200) y la ROE a 50 Ω."""
+    from .generadores import DCARG_Q, dipolo_cargado, dipolo_cargado_por_defecto
+    p = dipolo_cargado_por_defecto(f_MHz, altura_m, suelo)
+    construir = lambda l: dipolo_cargado(f_MHz, diametro_mm, p["largo_mm"], p["posicion"], l, DCARG_Q, p["altura_mm"], suelo, apertura=apertura)  # noqa: E731
+
+    def x_de(l):
+        return motor.simular(construir(l), Barrido(f_MHz, f_MHz, 1), diagrama=False).z[0].imag
+
+    a, b = 0.0, 5.0
+    while x_de(b) < 0 and b < 800.0:               # la reactancia sube con L hasta la antirresonancia: la primera raíz
+        a, b = b, b * 1.25 + 2.0
+    if x_de(b) < 0:
+        raise ValueError("no hay inductancia que resuene el dipolo: alarga el hilo")
+    for _ in range(22):
+        c = (a + b) / 2
+        a, b = (c, b) if x_de(c) < 0 else (a, c)
+    l_uh = (a + b) / 2
+    modelo = construir(l_uh)
+    geometria = {**p, "bobina_uH": l_uh, "q_bobina": DCARG_Q, **({"apertura": apertura} if apertura < 180.0 else {})}
+    nombre, a_, b_ = banda_hf(f_MHz)
+    r = _resultado_hf(modelo, [(nombre, f_MHz - (b_ - a_) / 2, f_MHz + (b_ - a_) / 2)], geometria)       # la tabla, centrada en f
+    r["resultados"].update({"eficiencia": motor.eficiencia(modelo, f_MHz), "r_bobina_ohm": 2 * 2 * math.pi * f_MHz * 1e6 * l_uh * 1e-6 / DCARG_Q})
+    return r
+
+
+def ajustar_beverage(f_MHz: float, diametro_mm: float, altura_m: float = 2.5, suelo: str = "normal") -> dict:
+    """Beverage de 1 λ: elige la resistencia de terminación (de 250 a 700 Ω) que da la mayor relación delante/detrás a 80° de elevación
+    (θ = 80°, hacia +x frente a −x). La ROE va contra 450 Ω (transformador 9:1 ideal hacia el receptor de 50 Ω); es una antena de recepción."""
+    from .generadores import beverage, beverage_por_defecto
+    p = beverage_por_defecto(f_MHz, altura_m, suelo)
+    z0 = 9 * Z0
+    mejor = None
+    for rt in range(250, 701, 50):
+        m = beverage(f_MHz, diametro_mm, p["largo_mm"], float(rt), p["altura_mm"], suelo)
+        frente, atras = motor.ganancias_en(m, f_MHz, [(80.0, 0.0), (80.0, 180.0)])
+        if mejor is None or frente - atras > mejor[0]:
+            mejor = (frente - atras, rt, frente, atras)
+    _, rt, frente, atras = mejor
+    modelo = beverage(f_MHz, diametro_mm, p["largo_mm"], float(rt), p["altura_mm"], suelo)
+    centro = motor.simular(modelo, Barrido(f_MHz, f_MHz, 1), diagrama=True, z0=z0)
+    z = centro.z[0]
+    b = motor.simular(modelo, Barrido(f_MHz * 0.9, f_MHz * 1.1, 21), diagrama=False, z0=z0)
+    resultados = {"motor": "PyNEC", "z0_ohm": z0, "f_MHz": f_MHz, "r_ohm": z.real, "x_ohm": z.imag, "roe": centro.roe[0],
+                  "s11_dB": centro.s11_dB[0], "ganancia_dBi": centro.ganancia_max[0], "ganancia_frente_dBi": frente,
+                  "relacion_delante_detras_dB": frente - atras, "barrido": {"f_MHz": list(b.frecuencias), "roe": list(b.roe)}}
+    return {"geometria": {**p, "r_terminacion_ohm": float(rt)}, "resultados": resultados}
+
+
+def ajustar_bucle_cuadro(f_MHz: float, diametro_mm: float, vueltas: int = 5, altura_m: float = 1.5, suelo: str = "normal", lado_mm: float | None = None) -> dict:
+    """Bucle de cuadro de recepción de N vueltas: del cuadro sin condensador sale su L, y de ahí el condensador que lo resuena. Da R de
+    radiación, R de pérdidas (cobre y condensador de Q 3000), Q, ancho de banda, eficiencia y la altura efectiva 2π·N·A/λ, que es la que
+    decide la tensión recibida. La L de NEC2 crece un 5 % al afinar la segmentación (53 a 81 µH de a/8 a a/48 con 5 vueltas): el
+    modelo ya usa la fina."""
+    from .generadores import BUCLE_Q_CONDENSADOR, CUADRO_LADO_MM, bucle_cuadro, bucle_cuadro_por_defecto
+    p = bucle_cuadro_por_defecto(f_MHz, altura_m, suelo)
+    lado = lado_mm or CUADRO_LADO_MM
+    omega = 2 * math.pi * f_MHz * 1e6
+    kw = dict(lado_mm=lado, vueltas=vueltas, paso_mm=p["paso_mm"], altura_mm=altura_m * 1000, suelo=suelo)
+    sin = motor.simular(bucle_cuadro(f_MHz, diametro_mm, **kw), Barrido(f_MHz, f_MHz, 1), diagrama=False).z[0]
+    c_pF = 1e12 / (omega * sin.imag)
+    for _ in range(3):
+        con = motor.simular(bucle_cuadro(f_MHz, diametro_mm, c_pF=c_pF, **kw), Barrido(f_MHz, f_MHz, 1), diagrama=False).z[0]
+        c_pF = 1e12 / (omega * (con.imag + 1 / (omega * c_pF * 1e-12)))
+    modelo = bucle_cuadro(f_MHz, diametro_mm, c_pF=c_pF, **kw)
+    con = motor.simular(modelo, Barrido(f_MHz, f_MHz, 1), diagrama=True)
+    z = con.z[0]
+    sin_perdidas = motor.simular(bucle_cuadro(f_MHz, diametro_mm, cobre=False, **kw), Barrido(f_MHz, f_MHz, 1), diagrama=False).z[0]
+    r_rad = max(sin_perdidas.real, 1e-9)
+    r_cond = 1 / (omega * c_pF * 1e-12 * BUCLE_Q_CONDENSADOR)
+    r_tot = z.real + r_cond
+    q = sin.imag / r_tot
+    area = (lado / 1000) ** 2
+    resultados = {"motor": "PyNEC", "f_MHz": f_MHz, "l_uH": sin.imag / omega * 1e6, "c_pF": c_pF, "x_residual_ohm": z.imag, "r_ohm": z.real,
+                  "r_radiacion_ohm": r_rad, "r_perdidas_ohm": r_tot - r_rad, "q": q, "ancho_banda_kHz": f_MHz * 1000 / q,
+                  "eficiencia": r_rad / r_tot, "ganancia_dBi": con.ganancia_max[0],
+                  "altura_efectiva_m": 2 * math.pi * vueltas * area / (299.792458 / f_MHz)}
+    return {"geometria": {**p, "lado_mm": lado, "vueltas": float(vueltas), "c_pF": c_pF}, "resultados": resultados}
+
+
+def ajustar_bucle_magnetico(f_MHz: float, diametro_mm: float, altura_m: float = 10.0, suelo: str = "normal", lado_mm: float | None = None) -> dict:
+    """Bucle magnético de una vuelta: del bucle sin condensador sale su L, y de ahí el condensador que lo resuena. Da R de radiación,
+    R de pérdidas (cobre y condensador de Q 3000), Q, ancho de banda, eficiencia y la tensión en el condensador a 5 W. No se adapta a
+    50 Ω aquí: un bucle de acoplamiento (≈ 1/5 del lado) lo hace, y no está en el modelo."""
+    from .generadores import BUCLE_Q_CONDENSADOR, BUCLE_LADO_MM, bucle_magnetico, bucle_magnetico_por_defecto
+    p = bucle_magnetico_por_defecto(f_MHz, altura_m, suelo)
+    lado = lado_mm or BUCLE_LADO_MM
+    omega = 2 * math.pi * f_MHz * 1e6
+    kw = dict(lado_mm=lado, altura_mm=altura_m * 1000, suelo=suelo)
+    sin = motor.simular(bucle_magnetico(f_MHz, diametro_mm, **kw), Barrido(f_MHz, f_MHz, 1), diagrama=False).z[0]
+    c_pF = 1e12 / (omega * sin.imag)                         # 1/(ω C) = X del bucle (L serie)
+    for _ in range(3):                                       # el condensador cambia un poco la corriente: se afina con la X que queda
+        con = motor.simular(bucle_magnetico(f_MHz, diametro_mm, c_pF=c_pF, **kw), Barrido(f_MHz, f_MHz, 1), diagrama=False).z[0]
+        c_pF = 1e12 / (omega * (con.imag + 1 / (omega * c_pF * 1e-12)))      # X del bucle con su condensador, sin el condensador
+    modelo = bucle_magnetico(f_MHz, diametro_mm, c_pF=c_pF, **kw)
+    con = motor.simular(modelo, Barrido(f_MHz, f_MHz, 1), diagrama=True)
+    z = con.z[0]
+    sin_perdidas = motor.simular(bucle_magnetico(f_MHz, diametro_mm, cobre=False, **kw), Barrido(f_MHz, f_MHz, 1), diagrama=False).z[0]
+    r_rad = max(sin_perdidas.real, 1e-9)
+    r_cond = 1 / (omega * c_pF * 1e-12 * BUCLE_Q_CONDENSADOR)
+    r_tot = z.real + r_cond
+    q = omega * (sin.imag / omega) / r_tot
+    i_5w = math.sqrt(5.0 / r_tot)
+    resultados = {"motor": "PyNEC", "f_MHz": f_MHz, "l_uH": sin.imag / omega * 1e6, "c_pF": c_pF, "x_residual_ohm": z.imag, "r_ohm": z.real,
+                  "r_radiacion_ohm": r_rad, "r_perdidas_ohm": r_tot - r_rad, "q": q, "ancho_banda_kHz": f_MHz * 1000 / q,
+                  "eficiencia": r_rad / r_tot, "ganancia_dBi": con.ganancia_max[0], "tension_condensador_5W_V": i_5w / (omega * c_pF * 1e-12)}
+    return {"geometria": {**p, "lado_mm": lado, "c_pF": c_pF}, "resultados": resultados}

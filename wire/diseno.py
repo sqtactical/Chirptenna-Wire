@@ -7,6 +7,7 @@ el motor en escritorio (`wire/ajuste.py`) y el plano solo los lee.
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import asdict, dataclass, field, fields
 
 from . import generadores
@@ -43,12 +44,30 @@ TIPOS = {
     "g5rv": N_("G5RV con escalerilla"),
     "vertical_hf": N_("Vertical de HF con radiales"),
     "cantenna": N_("Cantenna (antena de lata)"),
+    "slim_jim": N_("Slim Jim"),
+    "helice": N_("Hélice axial"),
+    "windom": N_("Windom / OCFD de HF"),
+    "l_invertida": N_("L invertida"),
+    "vertical_t": N_("Vertical en T"),
+    "vertical_top_hat": N_("Vertical con sombrero (top hat)"),
+    "vertical_acortada": N_("Vertical acortada con bobina"),
+    "dipolo_cargado": N_("Dipolo cargado con bobinas"),
+    "beverage": N_("Beverage (recepción)"),
+    "bucle_magnetico": N_("Bucle magnético pequeño"),
+    "vinv_cargada": N_("V invertida cargada con bobinas"),
+    "efhw_trampa": N_("EFHW de dos bandas con trampa"),
+    "loop_hf": N_("Lazo de onda completa de HF"),
+    "yagi_hf": N_("Yagi de HF de 2 o 3 elementos"),
+    "qfh": N_("Hélice cuadrifilar (QFH)"),
+    "romboidal": N_("Rómbica terminada de HF"),
+    "bucle_cuadro": N_("Bucle de cuadro de recepción"),
 }
 
 # Categorías de la galería: (clave, nombre, tipos). Cada tipo va en una sola.
 CATEGORIAS = (
-    ("hf", N_("HF · hilos sobre suelo real"), ("dipolo_hf", "vinv_hf", "abanico", "trampas", "g5rv", "efhw", "vertical_hf")),
-    ("vhf", N_("VHF y UHF · alambre y varilla"), ("dipolo", "jpole", "jpole_koch", "gp", "colineal", "colineal_bibanda", "vinv", "yagi", "yagi_bibanda", "moxon", "quad", "apilados", "delta", "halo", "yagi_apilada", "torniquete", "batwing")),
+    ("hf", N_("HF · hilos sobre suelo real"), ("dipolo_hf", "vinv_hf", "abanico", "trampas", "g5rv", "efhw", "windom", "dipolo_cargado", "vinv_cargada", "efhw_trampa", "loop_hf", "yagi_hf", "romboidal", "vertical_hf")),
+    ("vhf", N_("VHF y UHF · alambre y varilla"), ("dipolo", "jpole", "jpole_koch", "slim_jim", "gp", "colineal", "colineal_bibanda", "vinv", "yagi", "yagi_bibanda", "moxon", "quad", "apilados", "delta", "halo", "yagi_apilada", "torniquete", "batwing", "helice", "qfh")),
+    ("mf", N_("MF, LF y 160 m · verticales y recepción"), ("l_invertida", "vertical_t", "vertical_top_hat", "vertical_acortada", "beverage", "bucle_magnetico", "bucle_cuadro")),
     ("coaxial", N_("Antenas de coaxial"), ("manga", "coco")),
     ("banda_ancha", N_("Banda ancha"), ("discone", "biconica")),
     ("lata", N_("Antenas de lata · UHF alto"), ("cantenna",)),
@@ -88,6 +107,23 @@ RESUMEN = {
     "trampas": N_("Dipolo de dos bandas con una trampa LC a cada lado: más corto que dos dipolos."),
     "g5rv": N_("Dipolo largo con escalerilla de 450 Ω y coaxial: multibanda con acoplador."),
     "vertical_hf": N_("Radiador vertical de λ/4 con 8 radiales elevados: omnidireccional y de ángulo bajo para DX; ocupa poco terreno."),
+    "slim_jim": N_("La J-pole con el radiador de media onda plegado en dos hilos paralelos: ~50 Ω sin adaptador y la misma altura, hecha con hilo o escalerilla."),
+    "helice": N_("Una espiral de alambre sobre un plano de masa: polarización circular y unos 9 dBi hacia arriba (satélites, 70 cm, 23 cm)."),
+    "windom": N_("Dipolo de media onda alimentado a un tercio de su largo con transformador 4:1: 40, 20 y 10 m con un solo hilo."),
+    "l_invertida": N_("Vertical y hilo horizontal en L sobre radiales: la antena de 160 m más común; sin bobina, ~20 Ω."),
+    "vertical_t": N_("Mástil con un hilo horizontal a cada lado y una bobina de carga: 630 m y 2200 m con poca altura."),
+    "vertical_top_hat": N_("Mástil con un sombrero de radios horizontales y una bobina de carga: más capacidad, más resistencia de radiación en MF y LF."),
+    "vertical_acortada": N_("Mástil corto con solo una bobina de carga en la base: la más simple, y la que más pierde."),
+    "dipolo_cargado": N_("Un dipolo de 0,33 λ con una bobina en cada brazo: 80 y 160 m con la mitad de hilo, con menos banda y algo de pérdida."),
+    "bucle_cuadro": N_("Un cuadro de varias vueltas con un condensador variable: recepción de LF y MF con poco ruido eléctrico y la altura efectiva de la fórmula; el diagrama es un 8."),
+    "romboidal": N_("Cuatro patas largas en rombo con una resistencia en el vértice de atrás: ganancia dirigida (≈ 10 dBi) de banda ancha con mucho terreno, para DX."),
+    "qfh": N_("Dos lazos de media vuelta de hélice cruzados a 90°: polarización circular hacia arriba y casi todo el hemisferio (satélites meteorológicos de 137 MHz)."),
+    "yagi_hf": N_("Reflector, excitado y un director de tubo en un boom corto, horizontal: unos 12 dB hacia delante a 20° de elevación y 12 dB de delante/detrás en 20, 15 y 10 m."),
+    "loop_hf": N_("Un lazo cuadrado de un lambda de perímetro, horizontal: poco ruido, ganancia hacia arriba (NVIS) y algo hacia los lados; 100 a 130 Ω."),
+    "efhw_trampa": N_("Hilo alimentado por el extremo con una trampa L-C: media onda en dos bandas que no son armónicas, con transformador 49:1."),
+    "vinv_cargada": N_("El dipolo cargado con los brazos caídos desde un mástil: 80 y 160 m con un solo soporte y menos hilo."),
+    "beverage": N_("Un hilo largo y bajo con una resistencia a tierra al final: antena de recepción directiva para 160 y 80 m (ganancia negativa, mucho delante/detrás)."),
+    "bucle_magnetico": N_("Una espira de tubo con un condensador variable: pequeña, de banda estrechísima, con poco ruido de recepción (eficiencia de transmisión de pocos %)."),
     "cantenna": N_("Una lata metálica como guía de onda con una sonda de alambre: unos 7 dBi dirigidos, desde 868 MHz con una lata grande hasta 2,4 GHz con una de conservas."),
 }
 ESTADO_TIPO = {
@@ -119,6 +155,23 @@ ESTADO_TIPO = {
     "trampas": N_("Simulado sobre suelo real con trampas ideales (Q = 100), sin medir; la trampa real hay que ajustarla"),
     "g5rv": N_("Simulado sobre suelo real, sin medir; la línea es ideal y sin pérdidas"),
     "vertical_hf": N_("Simulado sobre suelo real, sin medir; los radiales reales y el suelo de tu terreno cambian la impedancia"),
+    "slim_jim": N_("Simulado (en espacio libre, sin mástil ni cable de bajada), sin medir ni validar frente a un caso publicado"),
+    "helice": N_("Simulado (en espacio libre, plano de masa de malla, adaptador de λ/4 ideal), sin medir ni validar frente a un caso publicado"),
+    "windom": N_("Simulado sobre suelo real con transformador 4:1 ideal, sin medir; el transformador real hay que ajustarlo"),
+    "l_invertida": N_("Simulado sobre suelo real con radiales tendidos, sin medir; las pérdidas del suelo de NEC2 son optimistas"),
+    "vertical_t": N_("Simulado sobre suelo real con radiales tendidos y bobina de Q 200, sin medir; las pérdidas del suelo en LF salen optimistas"),
+    "vertical_top_hat": N_("Simulado sobre suelo real con radiales tendidos y bobina de Q 200, sin medir; las pérdidas del suelo en LF salen optimistas"),
+    "vertical_acortada": N_("Simulado sobre suelo real con radiales tendidos y bobina de Q 200, sin medir; las pérdidas del suelo en LF salen optimistas"),
+    "dipolo_cargado": N_("Simulado sobre suelo real con bobinas de Q 200, sin medir; la bobina real hay que ajustarla"),
+    "bucle_cuadro": N_("Simulado sobre suelo real, de recepción, sin medir; el condensador, su Q y la capacidad entre vueltas cambian la sintonía"),
+    "romboidal": N_("Simulado sobre suelo real con transformador 16:1 ideal, sin medir; el suelo y los soportes cambian el diagrama"),
+    "qfh": N_("Simulado (en espacio libre, línea de fase ideal de λ/4), sin medir ni validar frente a un caso publicado; la hélice real se afina con la razón axial"),
+    "yagi_hf": N_("Simulado sobre suelo real con un dipolo simple como excitado (sin hairpin ni gamma), sin medir; el boom y el mástil no están en el modelo"),
+    "loop_hf": N_("Simulado sobre suelo real con balun 2:1 ideal, sin medir; el suelo y los soportes cambian la impedancia"),
+    "efhw_trampa": N_("Simulado sobre suelo real con transformador y trampa ideales (Q = 100), sin medir; la trampa y el transformador reales hay que ajustarlos"),
+    "vinv_cargada": N_("Simulado sobre suelo real con bobinas de Q 200, sin medir; la bobina real hay que ajustarla"),
+    "beverage": N_("Simulado sobre suelo real, de recepción, sin medir; la terminación real y el suelo de tu terreno cambian el diagrama"),
+    "bucle_magnetico": N_("Simulado sobre suelo real (el bucle de acoplamiento no está en el modelo), sin medir; el condensador y sus pérdidas mandan"),
     "cantenna": N_("Simulado con la lata como malla de hilos (la ganancia y la impedancia cambian ~0,5 dB y ~10 Ω con la malla), sin medir ni validar frente a un caso publicado; el diámetro real de tu lata manda"),
 }
 CABLE_POR_DEFECTO = "RG-58"
@@ -130,7 +183,9 @@ SOBRANTE = {"dipolo": 15.0, "jpole": 20.0, "manga": 15.0, "coco": 15.0, "jpole_k
              "gp": 15.0, "colineal": 15.0, "colineal_bibanda": 15.0, "vinv": 15.0, "yagi": 15.0, "yagi_bibanda": 15.0, "moxon": 15.0, "quad": 15.0, "apilados": 15.0, "delta": 15.0, "halo": 15.0, "yagi_apilada": 15.0, "biconica": 15.0,
              "torniquete": 15.0, "batwing": 15.0, "efhw": 150.0,
              "dipolo_hf": 150.0, "vinv_hf": 150.0, "abanico": 150.0, "trampas": 150.0, "g5rv": 150.0,
-             "vertical_hf": 150.0, "cantenna": 5.0}
+             "vertical_hf": 150.0, "cantenna": 5.0, "slim_jim": 20.0, "helice": 15.0, "windom": 150.0,
+             "l_invertida": 150.0, "vertical_t": 150.0, "vertical_top_hat": 150.0, "vertical_acortada": 150.0,
+             "dipolo_cargado": 150.0, "vinv_cargada": 150.0, "efhw_trampa": 150.0, "loop_hf": 150.0, "yagi_hf": 15.0, "qfh": 15.0, "romboidal": 150.0, "bucle_cuadro": 20.0, "beverage": 150.0, "bucle_magnetico": 20.0}
 
 BANDAS = [  # (nombre, f_min, f_max) en MHz: las bandas iniciales de la propuesta
     (N_("banda aérea"), 118.0, 137.0),
@@ -304,6 +359,44 @@ class Diseno:
         if self.tipo == "efhw":
             return generadores.efhw(self.f_MHz, self.diametro_mm, largo_mm=g["largo_mm"], contrapeso_mm=g["contrapeso_mm"],
                                     altura_mm=g["altura_mm"], suelo=g["suelo"], relacion=int(g["relacion"]))
+        if self.tipo == "dipolo_cargado":
+            return generadores.dipolo_cargado(self.f_MHz, self.diametro_mm, largo_mm=g["largo_mm"], posicion=g["posicion"], bobina_uH=g["bobina_uH"],
+                                              q_bobina=g["q_bobina"], altura_mm=g["altura_mm"], suelo=g["suelo"])
+        if self.tipo == "bucle_cuadro":
+            return generadores.bucle_cuadro(self.f_MHz, self.diametro_mm, lado_mm=g["lado_mm"], vueltas=int(g["vueltas"]), paso_mm=g["paso_mm"], c_pF=g["c_pF"],
+                                            altura_mm=g["altura_mm"], suelo=g["suelo"])
+        if self.tipo == "romboidal":
+            return generadores.romboidal(self.f_MHz, self.diametro_mm, g["pata_mm"], g["angulo"], g["r_terminacion_ohm"], g["altura_mm"], g["suelo"])
+        if self.tipo == "qfh":
+            return generadores.qfh(self.f_MHz, self.diametro_mm, g["radio_mm"], g["alto_mm"], g["z0_linea"], g["vf_linea"], g["linea_mm"])
+        if self.tipo == "yagi_hf":
+            return generadores.yagi_hf(self.f_MHz, self.diametro_mm, g["excitado_mm"], g["reflector_mm"], g.get("director_mm"), g["sep_reflector_mm"],
+                                       g.get("sep_director_mm"), int(g["n_elementos"]), g["altura_mm"], g["suelo"])
+        if self.tipo == "loop_hf":
+            return generadores.loop_hf(self.f_MHz, self.diametro_mm, lado_mm=g["lado_mm"], altura_mm=g["altura_mm"], suelo=g["suelo"])
+        if self.tipo == "efhw_trampa":
+            return generadores.efhw_trampa(g["f_baja_MHz"], self.diametro_mm, g["f_alta_MHz"], g["interior_mm"], g["exterior_mm"], g["trampa_L_uH"],
+                                           g["trampa_C_pF"], contrapeso_mm=g["contrapeso_mm"], trampa_largo_mm=g["trampa_largo_mm"],
+                                           altura_mm=g["altura_mm"], suelo=g["suelo"], relacion=int(g["relacion"]))
+        if self.tipo == "vinv_cargada":
+            return generadores.dipolo_cargado(self.f_MHz, self.diametro_mm, largo_mm=g["largo_mm"], posicion=g["posicion"], bobina_uH=g["bobina_uH"],
+                                              q_bobina=g["q_bobina"], altura_mm=g["altura_mm"], suelo=g["suelo"], apertura=g["apertura"])
+        if self.tipo == "beverage":
+            return generadores.beverage(self.f_MHz, self.diametro_mm, largo_mm=g["largo_mm"], r_terminacion_ohm=g["r_terminacion_ohm"],
+                                        altura_mm=g["altura_mm"], suelo=g["suelo"])
+        if self.tipo == "bucle_magnetico":
+            return generadores.bucle_magnetico(self.f_MHz, self.diametro_mm, lado_mm=g["lado_mm"], c_pF=g["c_pF"], altura_mm=g["altura_mm"], suelo=g["suelo"])
+        if self.tipo in generadores.TIPOS_MF:
+            return generadores.vertical_mf(self.f_MHz, self.diametro_mm, generadores.MF_TIPOS[self.tipo], alto_mm=g["alto_mm"],
+                                           largo_sombrero_mm=g["largo_sombrero_mm"], radios=int(g["radios"]), bobina_uH=g["bobina_uH"],
+                                           q_bobina=g["q_bobina"] or generadores.MF_Q_BOBINA, radiales=int(g["radiales"]), radial_mm=g["radial_mm"],
+                                           altura_mm=g["altura_mm"], suelo=g["suelo"])
+        if self.tipo == "slim_jim":
+            return generadores.slim_jim(self.f_MHz, self.diametro_mm, **g)
+        if self.tipo == "helice":
+            return generadores.helice(self.f_MHz, self.diametro_mm, int(g["vueltas"]), g["radio_mm"], g["paso_mm"], g["plano_mm"], g["hueco_mm"])
+        if self.tipo == "windom":
+            return generadores.windom(self.f_MHz, self.diametro_mm, largo_mm=g["largo_mm"], posicion=g["posicion"], altura_mm=g["altura_mm"], suelo=g["suelo"])
         if self.tipo == "torniquete":
             return generadores.torniquete(self.f_MHz, self.diametro_mm, brazo_mm=g["brazo_mm"], sep_mm=g["sep_mm"],
                                           z0_linea=g["z0_linea"], vf_linea=g["vf_linea"], linea_mm=g["linea_mm"])
@@ -403,20 +496,47 @@ def disenar(tipo: str, f_MHz: float, diametro_mm: float, ajustar: bool = True, c
             raise ValueError("la colineal lleva de 2 a 6 secciones")
         if eje is not None or eje_mm is not None:
             raise ValueError("el eje solo vale para la Yagi")
+    elif tipo == "bucle_cuadro":
+        elementos = generadores.CUADRO_VUELTAS if elementos is None else int(elementos)
+        if not 2 <= elementos <= 20:
+            raise ValueError("el cuadro lleva de 2 a 20 vueltas")
+        if eje is not None or eje_mm is not None:
+            raise ValueError("el eje solo vale para la Yagi")
+    elif tipo == "yagi_hf":
+        elementos = 3 if elementos is None else int(elementos)
+        if elementos not in generadores.YAGI_HF_ELEMENTOS:
+            raise ValueError("la Yagi de HF lleva 2 o 3 elementos")
+        if eje is not None or eje_mm is not None:
+            raise ValueError("el eje solo vale para la Yagi de VHF y UHF")
+    elif tipo == "helice":
+        elementos = generadores.HEL_VUELTAS if elementos is None else int(elementos)
+        if not 3 <= elementos <= 15:
+            raise ValueError("la hélice lleva entre 3 y 15 vueltas")
+        if eje is not None or eje_mm is not None:
+            raise ValueError("el eje solo vale para la Yagi")
     elif elementos is not None or eje is not None or eje_mm is not None:
         raise ValueError("el número de elementos y el eje solo valen para la Yagi")
     if f_alta_MHz is not None and tipo != "colineal_bibanda":
         raise ValueError("la frecuencia alta solo vale para la colineal bibanda")
     if tipo in generadores.TIPOS_HF:
-        altura_m = ({"vinv_hf": 12.0, "vertical_hf": generadores.VERT_ALTURA_M}.get(tipo, 10.0)) if altura_m is None else float(altura_m)
+        altura_m = ({"vinv_hf": 12.0, "vinv_cargada": 12.0, "yagi_hf": 12.0, "romboidal": 15.0, "bucle_cuadro": 1.5, "vertical_hf": generadores.VERT_ALTURA_M, **{t: generadores.MF_ALTURA_RADIALES_M for t in generadores.TIPOS_MF}, "beverage": generadores.BEV_ALTURA_M}.get(tipo, 10.0)) if altura_m is None else float(altura_m)
+        if tipo == "vinv_cargada" and altura_m == 12.0:        # el vértice tiene que quedar sobre la caída de los brazos (en 160 m, 14 m)
+            caida = generadores.DCARG_LARGO * 299.792458 / f_MHz / 2 * math.cos(math.radians(generadores.VCARG_APERTURA / 2))
+            altura_m = float(max(12, math.ceil(caida + 3)))
         suelo = suelo or "normal"
         if suelo not in generadores.SUELOS:
             raise ValueError(f"suelo desconocido: {suelo} (hay: {', '.join(generadores.SUELOS)})")
-        if not 1.5 <= altura_m <= 60:
+        if tipo in generadores.TIPOS_MF:
+            if not 0.02 <= altura_m <= 5.0:
+                raise ValueError("la altura de los radiales debe estar entre 0,02 y 5 m")
+        elif tipo == "beverage":
+            if not 0.3 <= altura_m <= 10.0 or not 1.8 <= f_MHz <= 30.0:
+                raise ValueError("el Beverage va de 1,8 a 30 MHz, con el hilo de 0,3 a 10 m de altura")
+        elif not 1.5 <= altura_m <= 60:
             raise ValueError("la altura debe estar entre 1,5 y 60 m")
-        if tipo != "efhw" and any(v is not None for v in (relacion, potencia_w, largo_max_m)):
+        if (tipo not in ("efhw", "efhw_trampa") and any(v is not None for v in (relacion, potencia_w))) or (tipo != "efhw" and largo_max_m is not None):
             raise ValueError("la relación, la potencia y el largo máximo solo valen para la EFHW")
-        if tipo not in ("abanico", "trampas") and bandas is not None:
+        if tipo not in ("abanico", "trampas", "efhw_trampa") and bandas is not None:
             raise ValueError("las bandas solo valen para el dipolo en abanico y el de trampas")
     elif tipo in ("colineal", "colineal_bibanda") and (altura_m is not None or suelo is not None):
         # la colineal puede ir sobre suelo real (altura de la base de la antena): el suelo solo no basta, y sin ambos es espacio libre
@@ -430,19 +550,19 @@ def disenar(tipo: str, f_MHz: float, diametro_mm: float, ajustar: bool = True, c
             raise ValueError("la relación, la potencia, el largo máximo y las bandas solo valen para los tipos de HF")
     elif any(v is not None for v in (relacion, altura_m, suelo, potencia_w, largo_max_m, bandas)):
         raise ValueError("la relación, la altura, el suelo, la potencia y las bandas solo valen para los tipos de HF")
-    if tipo == "efhw":
+    if tipo in ("efhw", "efhw_trampa"):
         relacion = 49 if relacion is None else int(relacion)
         potencia_w = 100.0 if potencia_w is None else float(potencia_w)
         if relacion not in generadores.RELACIONES:
             raise ValueError(f"relación desconocida: {relacion}:1 (hay: {', '.join(str(r) for r in generadores.RELACIONES)})")
         if potencia_w <= 0:
             raise ValueError("la potencia debe ser positiva")
-    if tipo in ("abanico", "trampas"):
-        bandas = list(bandas) if bandas else [b[0] for b in generadores.bandas_de(f_MHz, 49)][: (2 if tipo == "trampas" else 4)]
+    if tipo in ("abanico", "trampas", "efhw_trampa"):
+        bandas = list(bandas) if bandas else [b[0] for b in generadores.bandas_de(f_MHz, 49)][: (4 if tipo == "abanico" else 2)]
         for b in bandas:
             generadores.banda_por_nombre(b)
-        if tipo == "trampas" and len(bandas) != 2:
-            raise ValueError("el dipolo con trampas es de dos bandas")
+        if tipo in ("trampas", "efhw_trampa") and len(bandas) != 2:
+            raise ValueError("el dipolo con trampas y la EFHW con trampa son de dos bandas")
         if len(bandas) < 2 and tipo == "abanico":
             raise ValueError("el dipolo en abanico necesita al menos dos bandas")
         f_MHz = min((generadores.banda_por_nombre(b)[1] + generadores.banda_por_nombre(b)[2]) / 2 for b in bandas)
@@ -457,18 +577,30 @@ def disenar(tipo: str, f_MHz: float, diametro_mm: float, ajustar: bool = True, c
                        "torniquete": ajuste.ajustar_torniquete, "batwing": ajuste.ajustar_batwing,
                        "efhw": ajuste.ajustar_efhw, "dipolo_hf": ajuste.ajustar_dipolo_hf, "vinv_hf": ajuste.ajustar_vinv_hf,
                        "abanico": ajuste.ajustar_abanico, "trampas": ajuste.ajustar_trampas, "g5rv": ajuste.ajustar_g5rv,
-                       "vertical_hf": ajuste.ajustar_vertical_hf, "cantenna": ajuste.ajustar_cantenna}[tipo]
+                       "vertical_hf": ajuste.ajustar_vertical_hf, "cantenna": ajuste.ajustar_cantenna, "slim_jim": ajuste.ajustar_slim_jim, "l_invertida": ajuste.ajustar_l_invertida, "vertical_t": ajuste.ajustar_vertical_t,
+                       "vertical_top_hat": ajuste.ajustar_vertical_top_hat, "vertical_acortada": ajuste.ajustar_vertical_acortada,
+                       "helice": ajuste.ajustar_helice, "windom": ajuste.ajustar_windom, "dipolo_cargado": ajuste.ajustar_dipolo_cargado, "vinv_cargada": ajuste.ajustar_vinv_cargada, "efhw_trampa": ajuste.ajustar_efhw_trampa, "loop_hf": ajuste.ajustar_loop_hf, "yagi_hf": ajuste.ajustar_yagi_hf, "qfh": ajuste.ajustar_qfh, "romboidal": ajuste.ajustar_romboidal, "bucle_cuadro": ajuste.ajustar_bucle_cuadro,
+                       "beverage": ajuste.ajustar_beverage, "bucle_magnetico": ajuste.ajustar_bucle_magnetico}[tipo]
             if tipo == "cantenna":
                 r = funcion(f_MHz, diametro_mm, lata_mm=lata_mm, largo_mm=largo_lata_mm)
                 r["geometria"]["conector"] = _conector_lata(conector)
             elif tipo == "yagi":
                 r = funcion(f_MHz, diametro_mm, n_elementos=elementos, boom=eje or "ninguno", boom_mm=eje_mm)
+            elif tipo == "helice":
+                r = funcion(f_MHz, diametro_mm, vueltas=elementos)
+            elif tipo == "yagi_hf":
+                r = funcion(f_MHz, diametro_mm, n_elementos=elementos, altura_m=altura_m, suelo=suelo)
+            elif tipo == "bucle_cuadro":
+                r = funcion(f_MHz, diametro_mm, vueltas=elementos, altura_m=altura_m, suelo=suelo)
             elif tipo == "colineal":
                 r = funcion(f_MHz, diametro_mm, secciones=elementos, altura_m=altura_m, suelo=suelo)
             elif tipo == "colineal_bibanda":
                 r = funcion(f_MHz, f_alta_MHz, diametro_mm, secciones=elementos, altura_m=altura_m, suelo=suelo)
             elif tipo == "efhw":
                 r = funcion(f_MHz, diametro_mm, relacion=relacion, altura_m=altura_m, suelo=suelo, largo_max_m=largo_max_m)
+                r["geometria"]["potencia_w"] = potencia_w
+            elif tipo == "efhw_trampa":
+                r = funcion(f_MHz, diametro_mm, bandas=bandas, relacion=relacion, altura_m=altura_m, suelo=suelo)
                 r["geometria"]["potencia_w"] = potencia_w
             elif tipo in ("abanico", "trampas"):
                 r = funcion(f_MHz, diametro_mm, bandas=bandas, altura_m=altura_m, suelo=suelo)
@@ -486,6 +618,22 @@ def disenar(tipo: str, f_MHz: float, diametro_mm: float, ajustar: bool = True, c
         geometria = generadores.jpole_por_defecto(f_MHz, diametro_mm)
     elif tipo == "jpole_koch":
         geometria = generadores.jpole_koch_por_defecto(f_MHz, diametro_mm)
+    elif tipo in generadores.TIPOS_MF:
+        geometria = generadores.vertical_mf_por_defecto(f_MHz, generadores.MF_TIPOS[tipo], altura_m, suelo)
+    elif tipo == "dipolo_cargado":
+        geometria = generadores.dipolo_cargado_por_defecto(f_MHz, altura_m, suelo)
+    elif tipo == "vinv_cargada":
+        geometria = generadores.vinv_cargada_por_defecto(f_MHz, altura_m, suelo)
+    elif tipo == "beverage":
+        geometria = generadores.beverage_por_defecto(f_MHz, altura_m, suelo)
+    elif tipo == "bucle_magnetico":
+        geometria = generadores.bucle_magnetico_por_defecto(f_MHz, altura_m, suelo)
+    elif tipo == "slim_jim":
+        geometria = generadores.slim_jim_por_defecto(f_MHz, diametro_mm)
+    elif tipo == "helice":
+        geometria = generadores.helice_por_defecto(f_MHz, elementos)
+    elif tipo == "windom":
+        geometria = generadores.windom_por_defecto(f_MHz, altura_m, suelo)
     elif tipo == "discone":
         geometria = generadores.discone_por_defecto(f_MHz)
     elif tipo == "cantenna":
@@ -521,6 +669,20 @@ def disenar(tipo: str, f_MHz: float, diametro_mm: float, ajustar: bool = True, c
         geometria = generadores.torniquete_por_defecto(f_MHz)
     elif tipo == "efhw":
         geometria = {**generadores.efhw_por_defecto(f_MHz, relacion, altura_m, suelo), "potencia_w": potencia_w}
+    elif tipo == "bucle_cuadro":
+        geometria = {**generadores.bucle_cuadro_por_defecto(f_MHz, altura_m, suelo), "vueltas": float(elementos)}
+    elif tipo == "romboidal":
+        geometria = generadores.romboidal_por_defecto(f_MHz, altura_m, suelo)
+    elif tipo == "qfh":
+        geometria = {**generadores.qfh_por_defecto(f_MHz), "brazo_mm": generadores.qfh_brazo_mm(generadores.qfh_por_defecto(f_MHz)["radio_mm"], generadores.qfh_por_defecto(f_MHz)["alto_mm"])}
+    elif tipo == "yagi_hf":
+        geometria = generadores.yagi_hf_por_defecto(f_MHz, elementos, altura_m, suelo)
+    elif tipo == "loop_hf":
+        geometria = generadores.loop_hf_por_defecto(f_MHz, altura_m, suelo)
+    elif tipo == "efhw_trampa":
+        baja, alta = sorted((generadores.banda_por_nombre(b) for b in bandas), key=lambda b: b[1])
+        f_baja, f_alta = (baja[1] + baja[2]) / 2, (alta[1] + alta[2]) / 2
+        geometria = {**generadores.efhw_trampa_por_defecto(f_baja, f_alta, relacion, altura_m, suelo), "bandas": [baja[0], alta[0]], "potencia_w": potencia_w}
     elif tipo == "dipolo_hf":
         geometria = generadores.dipolo_hf_por_defecto(f_MHz, altura_m, suelo)
     elif tipo == "vinv_hf":

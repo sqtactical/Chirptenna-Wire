@@ -32,14 +32,16 @@ def test_cada_tipo_esta_en_una_sola_categoria_de_la_galeria():
     en_categorias = [t for cat in c["categorias"] for t in cat["tipos"]]
     assert sorted(en_categorias) == sorted(t["clave"] for t in c["tipos"])
     assert c["categorias"][0]["clave"] == "hf" and "efhw" in c["categorias"][0]["tipos"]
-    assert sorted(c["tipos_hf"]) == sorted(c["categorias"][0]["tipos"])
+    assert sorted(c["tipos_hf"]) == sorted(c["categorias"][0]["tipos"] + [t for k in c["categorias"] if k["clave"] == "mf" for t in k["tipos"] if t in c["tipos_hf"]])
 
 
 def test_catalogo_y_plano():
     c = json.loads(web_api.catalogo())
     assert {t["clave"] for t in c["tipos"]} == {"dipolo", "jpole", "manga", "coco", "jpole_koch", "discone", "gp", "colineal", "colineal_bibanda", "vinv", "yagi", "yagi_bibanda", "moxon", "quad", "apilados", "delta", "halo", "yagi_apilada", "biconica",
                                                        "torniquete", "batwing", "efhw",
-                                                       "dipolo_hf", "vinv_hf", "abanico", "trampas", "g5rv", "vertical_hf", "cantenna"}
+                                                       "dipolo_hf", "vinv_hf", "abanico", "trampas", "g5rv", "vertical_hf", "cantenna", "slim_jim", "helice", "windom",
+                                                       "l_invertida", "vertical_t", "vertical_top_hat", "vertical_acortada", "dipolo_cargado", "beverage", "bucle_magnetico",
+                                                       "vinv_cargada", "efhw_trampa", "loop_hf", "yagi_hf", "qfh", "romboidal", "bucle_cuadro"}
     assert c["coaxial"]["tipos"] == ["manga", "coco"] and any(k["nombre"] == "RG-58" for k in c["coaxial"]["cables"])
     r = json.loads(web_api.plano_svg(json.dumps({"tipo": "jpole", "f_MHz": 435, "diametro_mm": 2})))
     assert r["estado"] == "Sin validar" and len(r["hojas"]) == 2 and r["hojas"][0].startswith("<svg")

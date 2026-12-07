@@ -10,7 +10,7 @@ import math
 
 from .i18n import N_
 
-from .modelo import Barrido, Carga, Hilo, Linea, Modelo, Puerto, longitud_onda_m
+from .modelo import Barrido, Carga, Conductividad, Hilo, Linea, Modelo, Puerto, longitud_onda_m
 
 # Longitud total por defecto del dipolo, en fracciones de λ. Es un punto de partida, no el ajuste:
 # la resonancia real depende del radio y se busca con el motor (`ajuste.ajustar_dipolo`).
@@ -963,7 +963,7 @@ def biconica(f_min_MHz: float, diametro_mm: float, cono_mm: float | None = None,
 
 # ---------------------------------------------------------------- HF: EFHW con transformador
 
-BANDAS_HF = (("160 m", 1.8, 2.0), ("80 m", 3.5, 3.8), ("60 m", 5.3515, 5.3665), ("40 m", 7.0, 7.2), ("30 m", 10.1, 10.15),
+BANDAS_HF = (("2200 m", 0.1357, 0.1378), ("630 m", 0.472, 0.479), ("160 m", 1.8, 2.0), ("80 m", 3.5, 3.8), ("60 m", 5.3515, 5.3665), ("40 m", 7.0, 7.2), ("30 m", 10.1, 10.15),
              ("20 m", 14.0, 14.35), ("17 m", 18.068, 18.168), ("15 m", 21.0, 21.45), ("12 m", 24.89, 24.99), ("10 m", 28.0, 29.7))
 # Suelo real (εr, conductividad en S/m): los valores típicos de NEC y del ARRL, **sin medir en tu terreno**.
 SUELOS = {"pobre": (5.0, 0.001), "normal": (13.0, 0.005), "bueno": (20.0, 0.03), "mar": (80.0, 5.0)}
@@ -1125,7 +1125,7 @@ def colineal_bibanda(f_baja: float, f_alta: float, diametro_mm: float, secciones
 
 # ---------------------------------------------------------------- HF: dipolos sobre suelo real
 
-TIPOS_HF = ("efhw", "dipolo_hf", "vinv_hf", "abanico", "trampas", "g5rv", "vertical_hf")
+TIPOS_HF = ("efhw", "dipolo_hf", "vinv_hf", "abanico", "trampas", "g5rv", "vertical_hf", "windom")
 DIPOLO_HF_LARGO, VINV_HF_BRAZO, VINV_HF_APERTURA = 0.475, 0.235, 110.0   # en λ (largo total, cada brazo) y grados
 ABANICO_SEP_MM = 300.0                                                    # separación vertical entre los hilos de dos bandas
 TRAMPA_LARGO_MM, TRAMPA_Z_OHM, TRAMPA_Q = 100.0, 330.0, 100.0           # largo físico de la bobina, X de L y C, Q de la trampa
@@ -1298,6 +1298,138 @@ def trampas(f_baja: float, diametro_mm: float, f_alta: float, interior_mm: float
                                f"Interior {ai:.2f} m, exterior {ae:.2f} m por lado; trampa {l_uh:.2f} uH y {c_pf:.1f} pF"))
 
 
+def efhw_trampa_por_defecto(f_baja: float, f_alta: float, relacion: int = 49, altura_m: float = 10.0, suelo: str = "normal") -> dict:
+    """Cotas de partida de la EFHW de dos bandas: el tramo interior es la media onda de la banda alta, la trampa (resonante en ella)
+    deja fuera el tramo exterior, y todo junto es la media onda de la banda baja."""
+    t = trampas_por_defecto(f_baja, f_alta, altura_m, suelo)
+    lam_a, lam_b = 299792.458 / f_alta, 299792.458 / f_baja
+    interior = EFHW_LARGO * lam_a
+    return {"f_baja_MHz": f_baja, "f_alta_MHz": f_alta, "interior_mm": interior,
+            "exterior_mm": max(0.2 * interior, (EFHW_LARGO * lam_b - interior) * 0.85), "trampa_L_uH": t["trampa_L_uH"],
+            "trampa_C_pF": t["trampa_C_pF"], "trampa_largo_mm": TRAMPA_LARGO_MM, "contrapeso_mm": EFHW_CONTRAPESO * lam_b,
+            "altura_mm": altura_m * 1000, "relacion": float(relacion), "suelo": suelo}
+
+
+def efhw_trampa(f_baja: float, diametro_mm: float, f_alta: float, interior_mm: float, exterior_mm: float, l_uh: float, c_pf: float,
+                contrapeso_mm: float | None = None, trampa_largo_mm: float = TRAMPA_LARGO_MM, altura_mm: float = 10000.0,
+                suelo: str = "normal", relacion: int = 49, barrido: Barrido | None = None, densidad: float = 1.0) -> Modelo:
+    """EFHW de dos bandas: hilo alimentado por un extremo con **una** trampa L-C en paralelo (resonante en `f_alta`) entre el tramo
+    interior y el exterior, y un contrapeso corto. Como la EFHW, la impedancia es de miles de ohmios: la ROE va contra 50 Ω × `relacion`
+    (transformador ideal, fuera del modelo)."""
+    _comprobar_hf(f_baja, diametro_mm, altura_mm, suelo)
+    if relacion not in RELACIONES:
+        raise ValueError(f"relación desconocida: {relacion}:1 (hay: {', '.join(str(x) for x in RELACIONES)})")
+    h, r = altura_mm / 1000, diametro_mm / 2000
+    ai, ae, tl = interior_mm / 1000, exterior_mm / 1000, trampa_largo_mm / 1000
+    cp = (contrapeso_mm if contrapeso_mm is not None else EFHW_CONTRAPESO * 299792.458 / f_baja) / 1000
+    paso = _paso_hf(f_alta, 1.0) / densidad
+    rp = TRAMPA_Q * 2 * math.pi * f_alta * 1e6 * l_uh * 1e-6
+    hilos = [Hilo((0, 0, h), (ai, 0, h), r, max(3, round(ai / paso))), Hilo((ai, 0, h), (ai + tl, 0, h), r, 1),
+             Hilo((ai + tl, 0, h), (ai + tl + ae, 0, h), r, max(2, round(ae / paso)))]
+    if cp > 0.05:
+        hilos.append(Hilo((0, 0, h), (-cp, 0, h), r, max(1, round(cp / paso))))
+    return Modelo(f"EFHW {relacion}:1 con trampa", f_baja, tuple(hilos), Puerto(1, 1), cargas=(Carga(2, 1, 1, r=rp, l=l_uh * 1e-6, c=c_pf * 1e-12, paralela=True),),
+                  barrido=barrido, suelo=SUELOS[suelo],
+                  comentarios=(f"EFHW {relacion}:1 de dos bandas ({f_baja:g} y {f_alta:g} MHz) con una trampa, hilo de {diametro_mm:g} mm a {h:g} m sobre suelo {suelo}",
+                               f"Interior {ai:.2f} m, exterior {ae:.2f} m, contrapeso {cp:.2f} m; trampa {l_uh:.2f} uH y {c_pf:.1f} pF; ROE contra {50 * relacion} ohm"))
+
+
+LOOP_HF_PERIMETRO, LOOP_HF_Z = 1.02, 100.0               # perímetro en λ y la impedancia de la ROE (balun 2:1 ideal: 50 Ω a 100 Ω)
+
+
+def loop_hf_por_defecto(f_MHz: float, altura_m: float = 10.0, suelo: str = "normal") -> dict:
+    return {"lado_mm": LOOP_HF_PERIMETRO * 299792.458 / f_MHz / 4, "altura_mm": altura_m * 1000, "suelo": suelo}
+
+
+def loop_hf(f_MHz: float, diametro_mm: float, lado_mm: float | None = None, altura_mm: float = 10000.0, suelo: str = "normal",
+            barrido: Barrido | None = None, densidad: float = 1.0) -> Modelo:
+    """Lazo cuadrado de onda completa (≈ 1 λ de perímetro) horizontal, a `altura_mm` sobre suelo real. La fuente en el centro de un lado.
+    Da 100 a 130 Ω: la ROE se calcula contra 100 Ω (balun 2:1 de corriente ideal, fuera del modelo)."""
+    _comprobar_hf(f_MHz, diametro_mm, altura_mm, suelo)
+    lado = (lado_mm or loop_hf_por_defecto(f_MHz)["lado_mm"]) / 1000
+    h, r = altura_mm / 1000, diametro_mm / 2000
+    s = lado / 2
+    n = max(5, round(lado / (_paso_hf(f_MHz) / densidad)))
+    n += 1 - n % 2                                                   # impar: el segmento central del lado de la fuente
+    esquinas = [(-s, -s), (s, -s), (s, s), (-s, s)]
+    hilos = tuple(Hilo((a[0], a[1], h), (b[0], b[1], h), r, n) for a, b in zip(esquinas, esquinas[1:] + esquinas[:1]))
+    return Modelo("Lazo de onda completa de HF", f_MHz, hilos, Puerto(1, n // 2 + 1), barrido=barrido, suelo=SUELOS[suelo],
+                  comentarios=(f"Lazo cuadrado de onda completa a {f_MHz:g} MHz, hilo de {diametro_mm:g} mm, horizontal a {h:g} m sobre suelo {suelo}",
+                               f"Lado {lado:.2f} m, perimetro {4 * lado:.2f} m; la ROE va contra {LOOP_HF_Z:g} ohm (balun 2:1 ideal)"))
+
+
+YAGI_HF_ELEMENTOS = (2, 3)
+YAGI_HF_DIR_ELEVACION = 20.0                              # grados sobre el horizonte a los que se mide la ganancia y el delante/detrás
+
+
+def yagi_hf_por_defecto(f_MHz: float, n_elementos: int = 3, altura_m: float = 12.0, suelo: str = "normal") -> dict:
+    """Yagi horizontal de HF de 2 o 3 elementos (reflector, excitado y, con 3, un director) de tubo. Cotas de partida en λ (se ajustan)."""
+    if n_elementos not in YAGI_HF_ELEMENTOS:
+        raise ValueError("la Yagi de HF lleva 2 o 3 elementos")
+    lam = 299792.458 / f_MHz
+    p = {"excitado_mm": 0.47 * lam, "reflector_mm": 0.495 * lam, "sep_reflector_mm": (0.2 if n_elementos == 3 else 0.15) * lam,
+         "altura_mm": altura_m * 1000, "suelo": suelo, "n_elementos": float(n_elementos)}
+    if n_elementos == 3:
+        p.update(director_mm=0.45 * lam, sep_director_mm=0.2 * lam)
+    return p
+
+
+def yagi_hf(f_MHz: float, diametro_mm: float, excitado_mm: float | None = None, reflector_mm: float | None = None, director_mm: float | None = None,
+            sep_reflector_mm: float | None = None, sep_director_mm: float | None = None, n_elementos: int = 3, altura_mm: float = 12000.0,
+            suelo: str = "normal", barrido: Barrido | None = None, densidad: float = 1.0) -> Modelo:
+    """Yagi horizontal de 2 o 3 elementos de tubo (largo en x, eje del boom en y, delante = +y) a `altura_mm` sobre suelo real. El excitado
+    es un dipolo simple con la fuente en su centro (sin hairpin ni gamma: la impedancia queda por debajo de 50 Ω)."""
+    _comprobar_hf(f_MHz, diametro_mm, altura_mm, suelo)
+    p = yagi_hf_por_defecto(f_MHz, n_elementos)
+    exc, ref, sr = (excitado_mm or p["excitado_mm"]) / 1000, (reflector_mm or p["reflector_mm"]) / 1000, (sep_reflector_mm or p["sep_reflector_mm"]) / 1000
+    h, r = altura_mm / 1000, diametro_mm / 2000
+    paso = _paso_hf(f_MHz) / densidad
+
+    def elemento(largo: float, y: float, impar: bool = False) -> Hilo:
+        n = max(5, round(largo / paso))
+        if impar:
+            n += 1 - n % 2
+        return Hilo((-largo / 2, y, h), (largo / 2, y, h), r, n)
+
+    hilos = [elemento(exc, 0.0, True), elemento(ref, -sr)]
+    if n_elementos == 3:
+        dire, sd = (director_mm or p["director_mm"]) / 1000, (sep_director_mm or p["sep_director_mm"]) / 1000
+        hilos.append(elemento(dire, sd))
+    return Modelo("Yagi de HF", f_MHz, tuple(hilos), Puerto(1, hilos[0].segmentos // 2 + 1), barrido=barrido, suelo=SUELOS[suelo],
+                  comentarios=(f"Yagi de HF de {n_elementos} elementos a {f_MHz:g} MHz, tubo de {diametro_mm:g} mm a {h:g} m sobre suelo {suelo}",
+                               f"Excitado {exc:.2f} m, reflector {ref:.2f} m a {sr:.2f} m" + (f", director {dire:.2f} m a {sd:.2f} m" if n_elementos == 3 else "")))
+
+
+ROMB_PATA, ROMB_ANGULO, ROMB_R_TERM, ROMB_Z = 2.0, 35.0, 800.0, 800.0   # pata en λ, ángulo entre la pata y el eje (grados), terminación y Z de la ROE (Ω)
+ROMB_ELEVACION = 15.0                                                      # ángulo de salida (grados sobre el horizonte) al que se mide
+
+
+def romboidal_por_defecto(f_MHz: float, altura_m: float = 15.0, suelo: str = "normal") -> dict:
+    return {"pata_mm": ROMB_PATA * 299792.458 / f_MHz, "angulo": ROMB_ANGULO, "r_terminacion_ohm": ROMB_R_TERM, "altura_mm": altura_m * 1000, "suelo": suelo}
+
+
+def romboidal(f_MHz: float, diametro_mm: float, pata_mm: float | None = None, angulo: float = ROMB_ANGULO, r_terminacion_ohm: float = ROMB_R_TERM,
+              altura_mm: float = 15000.0, suelo: str = "normal", barrido: Barrido | None = None, densidad: float = 1.0) -> Modelo:
+    """Rómbica terminada: cuatro patas de `pata_mm` en un rombo horizontal a `altura_mm` sobre suelo real, con el eje largo hacia +x. La fuente
+    en el primer segmento de la pata del vértice agudo de x = 0, y la resistencia de terminación en el primer segmento de la pata que sale
+    del vértice agudo opuesto. La ROE va contra 800 Ω (transformador 16:1 ideal, fuera del modelo)."""
+    _comprobar_hf(f_MHz, diametro_mm, altura_mm, suelo)
+    if not 20.0 <= angulo <= 80.0:
+        raise ValueError("el ángulo entre la pata y el eje debe estar entre 20 y 80 grados")
+    if r_terminacion_ohm <= 0:
+        raise ValueError("la terminación debe ser positiva")
+    pata = (pata_mm or romboidal_por_defecto(f_MHz)["pata_mm"]) / 1000
+    h, r, a = altura_mm / 1000, diametro_mm / 2000, math.radians(angulo)
+    cx, cy = pata * math.cos(a), pata * math.sin(a)
+    n = max(8, round(pata / (_paso_hf(f_MHz) / densidad)))
+    v = [(0.0, 0.0), (cx, cy), (2 * cx, 0.0), (cx, -cy)]
+    hilos = tuple(Hilo((p[0], p[1], h), (q[0], q[1], h), r, n) for p, q in zip(v, v[1:] + v[:1]))
+    return Modelo("Rómbica terminada", f_MHz, hilos, Puerto(1, 1), cargas=(Carga(hilo=3, segmento_inicial=1, segmento_final=1, r=r_terminacion_ohm),),
+                  barrido=barrido, suelo=SUELOS[suelo],
+                  comentarios=(f"Romboidal terminada a {f_MHz:g} MHz, hilo de {diametro_mm:g} mm a {h:g} m sobre suelo {suelo}",
+                               f"Patas de {pata:.2f} m a {angulo:g} grados del eje, terminacion {r_terminacion_ohm:g} ohm; la ROE va contra {ROMB_Z:g} ohm"))
+
+
 def g5rv_por_defecto(f_MHz: float, altura_m: float = 10.0, suelo: str = "normal") -> dict:
     """G5RV a la escala de `f_MHz`: 31,1 m de dipolo y 10,4 m de línea abierta a 3,65 MHz; a 7,1 MHz la «media» G5RV."""
     k = 3.65 / f_MHz
@@ -1329,6 +1461,56 @@ def g5rv(f_MHz: float, diametro_mm: float, largo_mm: float | None = None, escale
 
 TORN_BRAZO, TORN_SEP, TORN_Z0, TORN_VF = 0.236, 0.02, 75.0, 0.66    # brazo en λ, separación entre los dos dipolos en λ, coaxial de 75 Ω
 BAT_ALA, BAT_ANCHO, BAT_HUECO, BAT_RADIOS = 0.173, 1.0, 0.004, 5                  # ala en λ, ancho de la punta respecto al largo del ala, hueco en λ
+
+
+QFH_RADIO, QFH_ALTO, QFH_CUERDAS = 0.06, 0.32, 6      # radio y alto de la hélice en λ, tramos rectos por brazo
+QFH_Z0, QFH_VF = 75.0, 0.66                           # línea de fase de λ/4 (coaxial de 75 Ω)
+
+
+def qfh_por_defecto(f_MHz: float) -> dict[str, float]:
+    lam = longitud_onda_m(f_MHz) * 1000
+    return {"radio_mm": QFH_RADIO * lam, "alto_mm": QFH_ALTO * lam, "z0_linea": QFH_Z0, "vf_linea": QFH_VF, "linea_mm": lam / 4 * QFH_VF}
+
+
+def qfh_brazo_mm(radio_mm: float, alto_mm: float) -> float:
+    """Largo del hilo de un brazo (media vuelta de hélice de `radio_mm` y `alto_mm`), medio en cuerdas rectas."""
+    pts = _brazo_qfh(radio_mm / 1000, alto_mm / 1000, 0.0, 0.0, QFH_CUERDAS)
+    return sum(math.dist(a, b) for a, b in zip(pts[:-1], pts[1:])) * 1000
+
+
+def _brazo_qfh(r: float, h: float, fase: float, z0: float, n: int) -> list[tuple[float, float, float]]:
+    """Puntos de media vuelta de hélice: de la altura `z0 + h` a `z0`, girando 180° desde el ángulo `fase`."""
+    return [(r * math.cos(fase + math.pi * k / n), r * math.sin(fase + math.pi * k / n), z0 + h * (1 - k / n)) for k in range(n + 1)]
+
+
+def qfh(f_MHz: float, diametro_mm: float, radio_mm: float | None = None, alto_mm: float | None = None, z0_linea: float = QFH_Z0,
+        vf_linea: float = QFH_VF, linea_mm: float | None = None, barrido: Barrido | None = None, densidad: float = 1.0) -> Modelo:
+    """Hélice cuadrifilar (QFH): dos lazos bifilares de media vuelta cruzados a 90°. Cada lazo es un anillo cerrado (barra de arriba, un brazo
+    helicoidal, barra de abajo y el otro brazo). El primero se alimenta en el centro de su barra de abajo y el segundo, por una línea de
+    λ/4 eléctricos: esos 90° de fase dan polarización circular hacia arriba (satélites meteorológicos de 137 MHz). Espacio libre.
+    El segundo lazo va `3 × diametro` más alto y más bajo que el primero para que las barras no se toquen."""
+    if f_MHz <= 0 or diametro_mm <= 0:
+        raise ValueError("la frecuencia y el diámetro deben ser positivos")
+    p = qfh_por_defecto(f_MHz)
+    rr, hh = (radio_mm or p["radio_mm"]) / 1000, (alto_mm or p["alto_mm"]) / 1000
+    linea = (linea_mm if linea_mm is not None else p["linea_mm"]) / 1000
+    d = 3 * diametro_mm / 1000
+    if hh < 0.02 or rr < 0.005 or 2 * rr < 3 * d:
+        raise ValueError("el radio o el alto de la hélice son demasiado pequeños para ese diámetro")
+    r = diametro_mm / 2000
+    paso = longitud_onda_m(f_MHz) / SEGMENTOS_POR_LAMBDA / densidad
+    nb = _segmentos(2 * rr, paso)
+    nb += 1 - nb % 2
+    hilos = [Hilo((-rr, 0, 0), (rr, 0, 0), r, nb), Hilo((0, -rr, -d), (0, rr, -d), r, nb),
+             Hilo((rr, 0, hh), (-rr, 0, hh), r, nb), Hilo((0, rr, hh + d), (0, -rr, hh + d), r, nb)]
+    for fase, z_inf, alto in ((0.0, 0.0, hh), (math.pi, 0.0, hh), (math.pi / 2, -d, hh + 2 * d), (3 * math.pi / 2, -d, hh + 2 * d)):
+        pts = _brazo_qfh(rr, alto, fase, z_inf, QFH_CUERDAS)
+        for a, b in zip(pts[:-1], pts[1:]):
+            hilos.append(Hilo(a, b, r, _segmentos(math.dist(a, b), paso)))
+    return Modelo("Hélice cuadrifilar (QFH)", f_MHz, tuple(hilos), Puerto(1, nb // 2 + 1),
+                  lineas=(Linea(1, nb // 2 + 1, 2, nb // 2 + 1, z0_linea, linea, vf_linea),), barrido=barrido,
+                  comentarios=(f"QFH a {f_MHz:g} MHz, alambre de {diametro_mm:g} mm", f"Radio {rr * 1000:.1f} mm, alto {hh * 1000:.1f} mm, "
+                               f"linea de fase de {linea * 1000:.1f} mm ({z0_linea:g} ohm, VF {vf_linea:g})"))
 
 
 def torniquete_por_defecto(f_MHz: float) -> dict[str, float]:
@@ -1399,3 +1581,434 @@ def batwing(f_MHz: float, diametro_mm: float, ala_mm: float | None = None, ancho
     return Modelo("Batwing", f_MHz, tuple(hilos), Puerto(1, 1), barrido=barrido,
                   comentarios=(f"Batwing de alambre a {f_MHz:g} MHz, alambre de {diametro_mm:g} mm, {radios} radios por ala",
                                f"Alas de {ala * 1000:.1f} mm de largo y {w * 1000:.1f} mm de ancho, hueco {g * 1000:.1f} mm"))
+
+
+# ---------------------------------------------------------------- Slim Jim
+
+# Cotas de partida en λ (puntos de partida: el ajuste con el motor las corrige). Igual que la J-pole, 0,75 λ de alto: el hilo
+# izquierdo es continuo; el derecho sube desde el fondo hasta el hueco, y desde el hueco hasta arriba cuelga el «radiador plegado».
+SLIM_X = {"largo": 0.75, "corto": 0.25, "toma": 0.03, "separacion": 0.012, "hueco": 0.012}
+
+
+def slim_jim_por_defecto(f_MHz: float, diametro_mm: float) -> dict[str, float]:
+    lam = longitud_onda_m(f_MHz) * 1000
+    separacion = max(round(SLIM_X["separacion"] * lam * 2) / 2, 6 * diametro_mm)
+    return {"largo_mm": SLIM_X["largo"] * lam, "corto_mm": SLIM_X["corto"] * lam, "toma_mm": SLIM_X["toma"] * lam,
+            "separacion_mm": separacion, "hueco_mm": max(round(SLIM_X["hueco"] * lam), 3 * diametro_mm)}
+
+
+def slim_jim(f_MHz: float, diametro_mm: float, largo_mm: float | None = None, corto_mm: float | None = None,
+             toma_mm: float | None = None, separacion_mm: float | None = None, hueco_mm: float | None = None,
+             barrido: Barrido | None = None, densidad: float = DENSIDAD_JPOLE) -> Modelo:
+    """Slim Jim: una J-pole con el radiador de media onda plegado en dos hilos paralelos, en el plano x–z, en espacio libre.
+
+    Hilo izquierdo (x = 0): continuo del fondo (z = 0) a la barra de arriba (z = largo). Hilo derecho (x = separación): del fondo
+    hasta `corto_mm` (adaptador λ/4, cortocircuitado abajo por la U) y, tras un `hueco_mm` abierto, desde ahí hasta la barra de
+    arriba. La fuente va en un puente entre los dos hilos a la altura de la toma, como en la J-pole. Sin mástil ni cable.
+    """
+    if f_MHz <= 0 or diametro_mm <= 0:
+        raise ValueError("la frecuencia y el diámetro deben ser positivos")
+    p = slim_jim_por_defecto(f_MHz, diametro_mm)
+    largo = (largo_mm or p["largo_mm"]) / 1000
+    corto = (corto_mm or p["corto_mm"]) / 1000
+    toma = (toma_mm or p["toma_mm"]) / 1000
+    s = (separacion_mm or p["separacion_mm"]) / 1000
+    hueco = (hueco_mm or p["hueco_mm"]) / 1000
+    if not (0 < toma < corto and corto + hueco < largo):
+        raise ValueError("el Slim Jim necesita 0 < toma < corto y corto + hueco < largo")
+    if s <= 2 * diametro_mm / 1000 or hueco <= 2 * diametro_mm / 1000:
+        raise ValueError("la separación y el hueco deben ser mayores que el diámetro del alambre")
+    radio = diametro_mm / 2000
+    lam = longitud_onda_m(f_MHz)
+    paso = min(lam / SEGMENTOS_POR_LAMBDA, s, hueco) / densidad
+
+    def tramo(a, b):
+        return Hilo(a, b, radio, max(1, round(math.dist(a, b) / paso)))
+
+    n_puente = max(1, round(s / paso))
+    n_puente += 1 - n_puente % 2
+    hilos = (
+        tramo((0, 0, 0), (0, 0, toma)),                      # 1 izquierdo: fondo → toma
+        tramo((0, 0, toma), (0, 0, corto)),                  # 2 izquierdo: toma → altura del hueco
+        tramo((0, 0, corto), (0, 0, largo)),                 # 3 izquierdo: radiador
+        tramo((s, 0, 0), (s, 0, toma)),                      # 4 derecho: fondo → toma
+        tramo((s, 0, toma), (s, 0, corto)),                  # 5 derecho: toma → punta del adaptador (abierta, hueco debajo del radiador)
+        tramo((s, 0, corto + hueco), (s, 0, largo)),         # 6 derecho: radiador plegado, colgando de la barra de arriba
+        tramo((0, 0, 0), (s, 0, 0)),                         # 7 fondo de la U
+        tramo((0, 0, largo), (s, 0, largo)),                 # 8 barra de arriba
+        Hilo((0, 0, toma), (s, 0, toma), radio, n_puente),   # 9 alimentación
+    )
+    return Modelo("Slim Jim", f_MHz, hilos, Puerto(hilo=9, segmento=n_puente // 2 + 1), barrido=barrido,
+                  comentarios=(f"Slim Jim a {f_MHz:g} MHz, alambre de {diametro_mm:g} mm",
+                               f"Largo {largo * 1000:.1f} mm, corto {corto * 1000:.1f} mm, toma {toma * 1000:.1f} mm, "
+                               f"separacion {s * 1000:.1f} mm, hueco {hueco * 1000:.1f} mm"))
+
+
+# ---------------------------------------------------------------- hélice axial
+
+# Modo axial de Kraus: circunferencia ≈ λ, paso ≈ 0,23 λ (ángulo de unos 13°), de 3 a 15 vueltas y un plano de masa de ≈ 0,8 λ de
+# diámetro. El plano es una malla de 16 radiales con dos anillos (a la altura de la hélice y en el borde). La fuente va en el
+# primer segmento de un hilo vertical entre el plano y el arranque de la hélice.
+HEL_X = {"circunferencia": 1.0, "paso": 0.23, "plano": 0.85, "hueco": 0.01}
+HEL_VUELTAS, HEL_CORDAS, HEL_RADIALES = 6, 20, 16
+
+
+def helice_por_defecto(f_MHz: float, vueltas: int = HEL_VUELTAS) -> dict[str, float]:
+    lam = longitud_onda_m(f_MHz) * 1000
+    return {"radio_mm": HEL_X["circunferencia"] * lam / (2 * math.pi), "paso_mm": HEL_X["paso"] * lam, "plano_mm": HEL_X["plano"] * lam,
+            "hueco_mm": HEL_X["hueco"] * lam, "vueltas": float(vueltas)}
+
+
+def helice(f_MHz: float, diametro_mm: float, vueltas: int = HEL_VUELTAS, radio_mm: float | None = None, paso_mm: float | None = None,
+           plano_mm: float | None = None, hueco_mm: float | None = None, barrido: Barrido | None = None,
+           densidad: float = 1.0) -> Modelo:
+    """Hélice axial de `vueltas` vueltas (a derechas: polarización circular a derechas hacia +z) sobre un plano de masa de malla.
+
+    El eje es z; el plano está en z = 0 (espacio libre, sin suelo). La hélice arranca a `hueco_mm` sobre el plano, en x = radio.
+    `radio_mm` y `paso_mm` son del eje del alambre; `plano_mm` es el diámetro del plano."""
+    if f_MHz <= 0 or diametro_mm <= 0:
+        raise ValueError("la frecuencia y el diámetro deben ser positivos")
+    if not 2 <= vueltas <= 30:
+        raise ValueError("la hélice lleva entre 2 y 30 vueltas")
+    p = helice_por_defecto(f_MHz, vueltas)
+    R = (radio_mm or p["radio_mm"]) / 1000
+    S = (paso_mm or p["paso_mm"]) / 1000
+    D = (plano_mm or p["plano_mm"]) / 1000
+    g = (hueco_mm or p["hueco_mm"]) / 1000
+    if D / 2 <= R * 1.1:
+        raise ValueError("el plano de masa debe ser mayor que la hélice")
+    r = diametro_mm / 2000
+    paso = longitud_onda_m(f_MHz) / SEGMENTOS_POR_LAMBDA / densidad
+    rg = D / 2
+
+    def tramo(a, b):
+        return Hilo(a, b, r, max(1, round(math.dist(a, b) / paso)))
+
+    # fuente: hilo vertical de 1 segmento entre (R, 0, 0) del plano y el arranque de la hélice
+    hilos = [Hilo((R, 0, 0), (R, 0, g), r, 1)]
+    n = int(vueltas) * HEL_CORDAS
+    pts = [(R * math.cos(2 * math.pi * k / HEL_CORDAS), R * math.sin(2 * math.pi * k / HEL_CORDAS), g + S * k / HEL_CORDAS) for k in range(n + 1)]
+    pts[0] = (R, 0.0, g)                                           # coincide exacto con el extremo del hilo de la fuente
+    for a, b in zip(pts, pts[1:]):
+        hilos.append(tramo(a, b))
+    # plano de masa: radiales (centro → anillo interior → borde) y dos anillos poligonales
+    ang = [2 * math.pi * i / HEL_RADIALES for i in range(HEL_RADIALES)]
+    anillo_i = [(R * math.cos(a), R * math.sin(a), 0.0) for a in ang]
+    anillo_o = [(rg * math.cos(a), rg * math.sin(a), 0.0) for a in ang]
+    anillo_i[0] = (R, 0.0, 0.0)
+    for k in range(HEL_RADIALES):
+        hilos.append(tramo((0.0, 0.0, 0.0), anillo_i[k]))
+        hilos.append(tramo(anillo_i[k], anillo_o[k]))
+        hilos.append(tramo(anillo_i[k], anillo_i[(k + 1) % HEL_RADIALES]))
+        hilos.append(tramo(anillo_o[k], anillo_o[(k + 1) % HEL_RADIALES]))
+    largo = S * vueltas
+    return Modelo("Hélice axial", f_MHz, tuple(hilos), Puerto(1, 1), barrido=barrido,
+                  comentarios=(f"Helice axial de {vueltas} vueltas a {f_MHz:g} MHz, alambre de {diametro_mm:g} mm",
+                               f"Radio {R * 1000:.1f} mm, paso {S * 1000:.1f} mm, largo {largo * 1000:.1f} mm, plano de {D * 1000:.1f} mm"))
+
+
+# ---------------------------------------------------------------- Windom / OCFD
+
+# Dipolo de HF alimentado descentrado (OCFD, «Off-Center-Fed Dipole», 33/67 %): varias bandas (la propia y sus armónicos pares)
+# con un transformador 4:1 (de 200 Ω a 50 Ω) en el punto de alimentación. La ROE se calcula contra 50 Ω × `relacion` con un
+# transformador ideal; el transformador real tiene pérdidas y parásitos y hay que medirlo.
+WINDOM_LARGO, WINDOM_POS = 0.485, 0.33          # largo total en λ de la banda más baja; posición de la fuente desde un extremo
+WINDOM_RELACIONES = (4, 6)
+
+
+def windom_por_defecto(f_MHz: float, altura_m: float = 10.0, suelo: str = "normal", relacion: int = 4) -> dict:
+    return {"largo_mm": WINDOM_LARGO * 299792.458 / f_MHz, "posicion": WINDOM_POS, "altura_mm": altura_m * 1000, "suelo": suelo,
+            "relacion": float(relacion)}
+
+
+def windom(f_MHz: float, diametro_mm: float, largo_mm: float | None = None, posicion: float | None = None,
+           altura_mm: float = 10000.0, suelo: str = "normal", barrido: Barrido | None = None, densidad: float = 1.0) -> Modelo:
+    """Windom / OCFD: hilo horizontal de `largo_mm` a `altura_mm` sobre suelo real, con la fuente a `posicion` (0,33 = a un tercio)
+    de un extremo. Son dos hilos unidos en la fuente, que va en el primer segmento del lado corto."""
+    _comprobar_hf(f_MHz, diametro_mm, altura_mm, suelo)
+    p = windom_por_defecto(f_MHz)
+    largo = (largo_mm or p["largo_mm"]) / 1000
+    pos = p["posicion"] if posicion is None else posicion
+    if not 0.1 <= pos <= 0.5:
+        raise ValueError("la posición de la fuente debe estar entre 0,1 y 0,5 del largo")
+    h = altura_mm / 1000
+    corto, largo_b = largo * pos, largo * (1 - pos)
+    paso = _paso_hf(f_MHz, 4.0) / densidad                      # hasta ~4 f: la banda alta ya cuenta
+    hilos = (Hilo((-corto, 0, h), (0, 0, h), diametro_mm / 2000, max(3, round(corto / paso))),
+             Hilo((0, 0, h), (largo_b, 0, h), diametro_mm / 2000, max(3, round(largo_b / paso))))
+    n1 = hilos[0].segmentos
+    return Modelo("Windom (OCFD)", f_MHz, hilos, Puerto(1, n1), barrido=barrido, suelo=SUELOS[suelo],
+                  comentarios=(f"Windom / OCFD a {f_MHz:g} MHz, hilo de {diametro_mm:g} mm a {h:g} m sobre suelo {suelo}",
+                               f"Largo total {largo:.2f} m, fuente a {pos * 100:.0f} % ({corto:.2f} m y {largo_b:.2f} m)"))
+
+def bandas_windom(f_MHz: float) -> list[tuple[str, float, float]]:
+    """Bandas donde trabaja un Windom / OCFD pensado para `f_MHz`: la propia y las que contienen a su 2.º y 4.º armónico (los impares
+    caen en un máximo de impedancia cuando la fuente está a 1/3 del hilo)."""
+    sal = []
+    for nombre, a, b in BANDAS_HF:
+        c = (a + b) / 2
+        if a <= f_MHz <= b or any(abs(c / (n * f_MHz) - 1) < 0.045 for n in (2, 4)):
+            sal.append((nombre, a, b))
+    return sal
+
+
+# ---------------------------------------------------------------- verticales de MF, LF y 160 m con radiales y sombrero
+
+# Las verticales de 630 m y 2200 m miden λ/50 o menos: la resistencia de radiación es de décimas de ohmio y casi toda la potencia se
+# pierde en el suelo y en la bobina. Por eso el resultado que importa es la **eficiencia** (`motor.eficiencia`) y no la ROE.
+MF_TIPOS = {"l_invertida": "L", "vertical_t": "T", "vertical_top_hat": "paraguas", "vertical_acortada": "ninguno"}
+MF_RADIOS, MF_RADIALES, MF_Q_BOBINA = 6, 16, 200.0
+TIPOS_HF = TIPOS_HF + tuple(MF_TIPOS)               # llevan altura (la de los radiales) y suelo, como los de HF
+TIPOS_MF = tuple(MF_TIPOS)
+MF_ALTURA_RADIALES_M = 0.3                 # radiales tendidos sobre el suelo (enterrados poco profundos se modelan igual)
+MF_RADIAL_MAX_M = 60.0                     # largo máximo de un radial por defecto
+MF_PASO_MAX_M = 2.0                        # segmento máximo: la vertical es corta frente a λ
+
+
+def _paso_mf(f_MHz: float) -> float:
+    return min(299.792458 / f_MHz / SEGMENTOS_POR_LAMBDA, MF_PASO_MAX_M)
+
+
+def mf_alto_por_defecto(f_MHz: float) -> float:
+    """Altura de la vertical por defecto (m): 25 m por debajo de 1 MHz (un mástil típico); en 160 m, 0,11 λ (L invertida de ≈ 18 m)."""
+    return 25.0 if f_MHz < 1.0 else round(0.11 * 299.792458 / f_MHz, 1)
+
+
+def vertical_mf_por_defecto(f_MHz: float, sombrero: str, altura_m: float = MF_ALTURA_RADIALES_M, suelo: str = "normal") -> dict:
+    lam = 299.792458 / f_MHz
+    alto = mf_alto_por_defecto(f_MHz)
+    if sombrero == "L":
+        sombra = max(0.0, 0.235 * lam - alto)          # L invertida: horizontal hasta ≈ 0,235 λ de hilo total (el ajuste la afina)
+    elif sombrero == "ninguno":
+        sombra = 0.0
+    else:                                              # sombrero o T: radios del largo de la vertical, limitados a 0,1 λ
+        sombra = min(alto, 0.1 * lam)
+    sin_bobina = sombrero == "L"
+    return {"alto_mm": alto * 1000, "largo_sombrero_mm": sombra * 1000, "radios": float(MF_RADIOS),
+            "bobina_uH": 0.0, "q_bobina": 0.0 if sin_bobina else MF_Q_BOBINA,
+            "radiales": float(MF_RADIALES), "radial_mm": min(0.2 * lam, MF_RADIAL_MAX_M) * 1000,
+            "altura_mm": altura_m * 1000, "suelo": suelo}
+
+
+def vertical_mf(f_MHz: float, diametro_mm: float, sombrero: str = "paraguas", alto_mm: float | None = None,
+                largo_sombrero_mm: float | None = None, radios: int = MF_RADIOS, bobina_uH: float = 0.0, q_bobina: float = MF_Q_BOBINA,
+                radiales: int = MF_RADIALES, radial_mm: float | None = None, altura_mm: float = MF_ALTURA_RADIALES_M * 1000,
+                suelo: str = "normal", barrido: Barrido | None = None, densidad: float = 1.0) -> Modelo:
+    """Vertical con radiales tendidos sobre suelo real, y encima, según `sombrero`: nada (`ninguno`, vertical acortada), un hilo
+    horizontal a un lado (`L`, L invertida), a los dos lados (`T`) o `radios` radios horizontales en estrella (`paraguas`, el
+    «top hat»). La fuente en el primer segmento de la vertical, que lleva en serie una bobina de `bobina_uH` µH con su `q_bobina`.
+
+    `diametro_mm` es el del hilo de la vertical y del sombrero; los radiales son de 2 mm. Los radiales se unen todos en la base."""
+    if sombrero not in ("ninguno", "L", "T", "paraguas"):
+        raise ValueError("el sombrero debe ser ninguno, L, T o paraguas")
+    if f_MHz <= 0 or diametro_mm <= 0:
+        raise ValueError("la frecuencia y el diámetro deben ser positivos")
+    if suelo not in SUELOS:
+        raise ValueError(f"suelo desconocido: {suelo} (hay: {', '.join(SUELOS)})")
+    if radiales < 2 or not 0.02 <= altura_mm / 1000 <= 5.0:
+        raise ValueError("hacen falta al menos 2 radiales, a una altura de 0,02 a 5 m")
+    p = vertical_mf_por_defecto(f_MHz, sombrero)
+    alto = (alto_mm or p["alto_mm"]) / 1000
+    lh = (p["largo_sombrero_mm"] if largo_sombrero_mm is None else largo_sombrero_mm) / 1000
+    rl = (radial_mm or p["radial_mm"]) / 1000
+    h0, r = altura_mm / 1000, diametro_mm / 2000
+    if sombrero != "ninguno" and lh <= 0:
+        raise ValueError("el sombrero necesita un largo positivo")
+    if bobina_uH < 0 or (bobina_uH > 0 and q_bobina <= 0):
+        raise ValueError("la bobina necesita L ≥ 0 y Q positivo")
+    paso = _paso_mf(f_MHz) / densidad
+    n = lambda largo: max(2, round(largo / paso))     # noqa: E731
+    cima = h0 + alto
+    hilos = [Hilo((0, 0, h0), (0, 0, cima), r, max(3, n(alto)))]
+    if sombrero == "L":
+        hilos.append(Hilo((0, 0, cima), (lh, 0, cima), r, n(lh)))
+    elif sombrero == "T":
+        hilos.append(Hilo((0, 0, cima), (lh, 0, cima), r, n(lh)))
+        hilos.append(Hilo((0, 0, cima), (-lh, 0, cima), r, n(lh)))
+    elif sombrero == "paraguas":
+        if radios < 2:
+            raise ValueError("el sombrero necesita al menos 2 radios")
+        for i in range(radios):
+            a = 2 * math.pi * i / radios
+            hilos.append(Hilo((0, 0, cima), (lh * math.cos(a), lh * math.sin(a), cima), r, n(lh)))
+    for i in range(radiales):
+        a = 2 * math.pi * i / radiales
+        hilos.append(Hilo((0, 0, h0), (rl * math.cos(a), rl * math.sin(a), h0), 0.001, n(rl)))
+    cargas = ()
+    if bobina_uH > 0:
+        l_h = bobina_uH * 1e-6
+        cargas = (Carga(hilo=1, segmento_inicial=1, segmento_final=1, r=2 * math.pi * f_MHz * 1e6 * l_h / q_bobina, l=l_h),)
+    nombre = {"ninguno": "Vertical acortada", "L": "L invertida", "T": "Vertical en T", "paraguas": "Vertical con sombrero (top hat)"}[sombrero]
+    return Modelo(nombre, f_MHz, tuple(hilos), Puerto(1, 1), cargas=cargas, barrido=barrido, suelo=SUELOS[suelo],
+                  comentarios=(f"{nombre} a {f_MHz:g} MHz, hilo de {diametro_mm:g} mm, suelo {suelo}",
+                               f"Vertical de {alto:.2f} m, sombrero {sombrero} de {lh:.2f} m, {radiales} radiales de {rl:.1f} m a {h0:g} m, "
+                               f"bobina {bobina_uH:g} uH (Q {q_bobina:g})"))
+
+
+
+# ---------------------------------------------------------------- dipolo cargado, Beverage y bucle magnético (HF bajo, MF)
+
+DCARG_LARGO, DCARG_POS, DCARG_Q = 0.33, 0.55, 200.0      # largo total en λ, posición de la bobina en el brazo (fracción), Q de las bobinas
+BEV_LARGO, BEV_ALTURA_M, BEV_R_TERM, BEV_BAJADA = 1.0, 2.5, 450.0, 3   # largo en λ, altura del hilo (m), terminación (Ω), segmentos de las bajadas
+BUCLE_LADO_MM, BUCLE_Q_CONDENSADOR = 1000.0, 3000.0       # lado del bucle cuadrado (mm) y Q del condensador de sintonía
+TIPOS_HF = TIPOS_HF + ("dipolo_cargado", "beverage", "bucle_magnetico", "vinv_cargada", "efhw_trampa", "loop_hf", "yagi_hf", "romboidal", "bucle_cuadro")
+VCARG_APERTURA = 120.0                                    # apertura de la V invertida cargada (grados)
+
+
+def dipolo_cargado_por_defecto(f_MHz: float, altura_m: float = 10.0, suelo: str = "normal") -> dict:
+    return {"largo_mm": DCARG_LARGO * 299792.458 / f_MHz, "posicion": DCARG_POS, "bobina_uH": 0.0, "q_bobina": DCARG_Q,
+            "altura_mm": altura_m * 1000, "suelo": suelo}
+
+
+def vinv_cargada_por_defecto(f_MHz: float, altura_m: float = 12.0, suelo: str = "normal") -> dict:
+    return {**dipolo_cargado_por_defecto(f_MHz, altura_m, suelo), "apertura": VCARG_APERTURA}
+
+
+def dipolo_cargado(f_MHz: float, diametro_mm: float, largo_mm: float | None = None, posicion: float = DCARG_POS, bobina_uH: float = 0.0,
+                   q_bobina: float = DCARG_Q, altura_mm: float = 10000.0, suelo: str = "normal", barrido: Barrido | None = None,
+                   densidad: float = 1.0, apertura: float = 180.0) -> Modelo:
+    """Dipolo horizontal más corto que λ/2 con una bobina de carga (`bobina_uH` µH, `q_bobina`) a la fracción `posicion` de cada brazo,
+    a `altura_mm` sobre suelo real. La fuente en el segmento central del tramo interior; las bobinas, en el primer segmento de cada tramo exterior."""
+    _comprobar_hf(f_MHz, diametro_mm, altura_mm, suelo)
+    if not 0.1 <= posicion <= 0.9:
+        raise ValueError("la posición de la bobina debe estar entre 0,1 y 0,9 del brazo")
+    if bobina_uH < 0 or (bobina_uH > 0 and q_bobina <= 0):
+        raise ValueError("la bobina necesita L ≥ 0 y Q positivo")
+    largo = (largo_mm or dipolo_cargado_por_defecto(f_MHz)["largo_mm"]) / 1000
+    h, r = altura_mm / 1000, diametro_mm / 2000
+    a = largo / 2
+    pa = posicion * a
+    paso = _paso_hf(f_MHz) / densidad
+    n = max(3, round(2 * pa / paso))
+    n += 1 - n % 2
+    hilos = (Hilo((-pa, 0, h), (pa, 0, h), r, n), Hilo((pa, 0, h), (a, 0, h), r, max(2, round((a - pa) / paso))),
+             Hilo((-pa, 0, h), (-a, 0, h), r, max(2, round((a - pa) / paso))))
+    cargas = ()
+    if bobina_uH > 0:
+        l_h, rc = bobina_uH * 1e-6, 2 * math.pi * f_MHz * 1e6 * bobina_uH * 1e-6 / q_bobina
+        cargas = tuple(Carga(hilo=k, segmento_inicial=1, segmento_final=1, r=rc, l=l_h) for k in (2, 3))
+    if apertura < 180.0:                                                       # V invertida: el vértice en `altura_mm`, la fuente en el vértice
+        if not 60.0 <= apertura < 180.0:
+            raise ValueError("la apertura de la V invertida debe estar entre 60 y 180 grados")
+        m = math.radians(apertura / 2)
+        d = (math.sin(m), math.cos(m))
+        if h - a * d[1] < 1.0:
+            raise ValueError("los brazos tocan el suelo: sube el vértice o abre la V")
+        cuatro = []
+        for lado in (1, -1):
+            p0, p1 = (lado * pa * d[0], 0, h - pa * d[1]), (lado * a * d[0], 0, h - a * d[1])
+            cuatro += [Hilo((0, 0, h), p0, r, max(3, round(pa / paso))), Hilo(p0, p1, r, max(2, round((a - pa) / paso)))]
+        cargas = tuple(Carga(hilo=k, segmento_inicial=1, segmento_final=1, r=rc, l=l_h) for k in (2, 4)) if bobina_uH > 0 else ()
+        return Modelo("V invertida cargada", f_MHz, tuple(cuatro), Puerto(1, 1), cargas=cargas, barrido=barrido, suelo=SUELOS[suelo],
+                      comentarios=(f"V invertida cargada a {f_MHz:g} MHz, hilo de {diametro_mm:g} mm, vertice a {h:g} m sobre suelo {suelo}",
+                                   f"Largo total {largo:.2f} m, apertura {apertura:g} grados, bobinas de {bobina_uH:g} uH (Q {q_bobina:g}) a {posicion * 100:.0f} % del brazo"))
+    return Modelo("Dipolo cargado", f_MHz, hilos, Puerto(1, n // 2 + 1), cargas=cargas, barrido=barrido, suelo=SUELOS[suelo],
+                  comentarios=(f"Dipolo cargado a {f_MHz:g} MHz, hilo de {diametro_mm:g} mm a {h:g} m sobre suelo {suelo}",
+                               f"Largo total {largo:.2f} m, bobinas de {bobina_uH:g} uH (Q {q_bobina:g}) a {posicion * 100:.0f} % del brazo"))
+
+
+def beverage_por_defecto(f_MHz: float, altura_m: float = BEV_ALTURA_M, suelo: str = "normal") -> dict:
+    return {"largo_mm": min(BEV_LARGO * 299792.458 / f_MHz, 300000.0), "r_terminacion_ohm": BEV_R_TERM, "altura_mm": altura_m * 1000, "suelo": suelo}
+
+
+def beverage(f_MHz: float, diametro_mm: float, largo_mm: float | None = None, r_terminacion_ohm: float = BEV_R_TERM,
+             altura_mm: float = BEV_ALTURA_M * 1000, suelo: str = "normal", barrido: Barrido | None = None, densidad: float = 1.0) -> Modelo:
+    """Beverage: hilo horizontal de `largo_mm` a `altura_mm` sobre suelo real, hacia +x, con una bajada a tierra en cada extremo. En el
+    extremo de recepción (x = 0) va la fuente, en el primer segmento de la bajada; en el lejano (x = largo), la resistencia de
+    terminación en el último segmento de la bajada. Hay que atar las bajadas al suelo (z = 0): si no, la corriente no tiene retorno."""
+    _comprobar_hf(f_MHz, diametro_mm, 1500.0, suelo)
+    if not 300.0 <= altura_mm <= 10000.0:
+        raise ValueError("el hilo debe estar entre 0,3 y 10 m de altura")
+    if r_terminacion_ohm <= 0:
+        raise ValueError("la terminación debe ser positiva")
+    largo = (largo_mm or beverage_por_defecto(f_MHz)["largo_mm"]) / 1000
+    h, r = altura_mm / 1000, diametro_mm / 2000
+    n = max(5, round(largo / min(4.0 / densidad, 299.792458 / f_MHz / 25 / densidad)))
+    hilos = (Hilo((0, 0, 0), (0, 0, h), r, BEV_BAJADA), Hilo((0, 0, h), (largo, 0, h), r, n), Hilo((largo, 0, h), (largo, 0, 0), r, BEV_BAJADA))
+    return Modelo("Beverage", f_MHz, hilos, Puerto(1, 1), cargas=(Carga(hilo=3, segmento_inicial=BEV_BAJADA, segmento_final=BEV_BAJADA, r=r_terminacion_ohm),),
+                  barrido=barrido, suelo=SUELOS[suelo],
+                  comentarios=(f"Beverage a {f_MHz:g} MHz, hilo de {diametro_mm:g} mm a {h:g} m sobre suelo {suelo}",
+                               f"Largo {largo:.1f} m, terminacion {r_terminacion_ohm:g} ohm; la ROE va contra 450 ohm (transformador 9:1 ideal)"))
+
+
+CUADRO_LADO_MM, CUADRO_VUELTAS, CUADRO_PASO_MM = 1000.0, 5, 15.0     # lado del cuadro, vueltas y separación entre vueltas (mm)
+
+
+def bucle_cuadro_por_defecto(f_MHz: float, altura_m: float = 1.5, suelo: str = "normal") -> dict:
+    return {"lado_mm": CUADRO_LADO_MM, "vueltas": float(CUADRO_VUELTAS), "paso_mm": CUADRO_PASO_MM, "c_pF": 0.0, "altura_mm": altura_m * 1000, "suelo": suelo}
+
+
+def bucle_cuadro(f_MHz: float, diametro_mm: float, lado_mm: float = CUADRO_LADO_MM, vueltas: int = CUADRO_VUELTAS, paso_mm: float = CUADRO_PASO_MM,
+                 c_pF: float = 0.0, altura_mm: float = 1500.0, suelo: str = "normal", cobre: bool = True, barrido: Barrido | None = None,
+                 densidad: float = 1.0) -> Modelo:
+    """Bucle de cuadro de recepción: `vueltas` vueltas cuadradas de `lado_mm`, juntas cada `paso_mm` a lo largo de y (en serie, con un hilo
+    de vuelta por debajo), en un plano vertical (x–z) con el borde de abajo a `altura_mm` sobre suelo real; el condensador de sintonía
+    (`c_pF`, en serie) en el centro del lado de arriba de la última vuelta. La fuente va en un hueco de 50 mm en la primera vuelta. El
+    hilo es de cobre. Para recibir de 0,1 a 3,5 MHz: la altura efectiva es 2π·N·A/λ (la fórmula; NEC2 no da la tensión recibida)."""
+    _comprobar_hf(f_MHz, diametro_mm, max(altura_mm, 1001.0), suelo)
+    lado = lado_mm / 1000
+    if not 2 <= vueltas <= 20:
+        raise ValueError("el cuadro lleva de 2 a 20 vueltas")
+    if lado < 0.3 or lado > 0.1 * 299.792458 / f_MHz:
+        raise ValueError("el lado debe estar entre 0,3 m y 0,1 λ")
+    if paso_mm < 3 * diametro_mm:
+        raise ValueError("las vueltas están demasiado juntas para ese diámetro")
+    h, r, a, g, p = altura_mm / 1000, diametro_mm / 2000, lado, 0.05, paso_mm / 1000
+    d = 3 * diametro_mm / 1000
+    seg = min(a / 48, 0.1) / densidad                      # fino: con las vueltas tan juntas el L cambia un 30 % entre a/8 y a/48
+    n = lambda largo: max(2, round(largo / seg))           # noqa: E731
+    nt = n(a) + (1 - n(a) % 2)
+    d = 5 * diametro_mm / 1000
+    hilos: list[Hilo] = []
+    indice_c = 0
+    for k in range(vueltas):
+        y = k * p
+        if k > 0:                                          # del final de la vuelta anterior al principio de esta
+            hilos.append(Hilo((-g / 2, y - p, h), (g / 2, y, h), r, 2))
+        hilos += [Hilo((g / 2, y, h), (a / 2, y, h), r, n((a - g) / 2)), Hilo((a / 2, y, h), (a / 2, y, h + a), r, n(a)),
+                  Hilo((a / 2, y, h + a), (-a / 2, y, h + a), r, nt), Hilo((-a / 2, y, h + a), (-a / 2, y, h), r, n(a)),
+                  Hilo((-a / 2, y, h), (-g / 2, y, h), r, n((a - g) / 2))]
+        indice_c = len(hilos) - 2                          # el lado de arriba de la última vuelta (1 a partir de 1)
+    y_ult = (vueltas - 1) * p
+    hilos += [Hilo((-g / 2, y_ult, h), (-g / 2, y_ult, h - d), r, 1), Hilo((-g / 2, y_ult, h - d), (g / 2, 0, h - d), r, 2),
+              Hilo((g / 2, 0, h - d), (g / 2, 0, h), r, 1)]
+    fuente = len(hilos) - 2                                # la fuente en la bajada del final de la última vuelta
+    cargas = [Conductividad(5.8e7)] if cobre else []
+    if c_pF > 0:
+        cargas.append(Carga(hilo=indice_c, segmento_inicial=nt // 2 + 1, segmento_final=nt // 2 + 1, c=c_pF * 1e-12))
+    return Modelo("Bucle de cuadro", f_MHz, tuple(hilos), Puerto(fuente, 1), cargas=tuple(cargas), barrido=barrido, suelo=SUELOS[suelo],
+                  comentarios=(f"Bucle de cuadro de {vueltas} vueltas de {lado:.2f} m a {f_MHz:g} MHz, hilo de {diametro_mm:g} mm, a {h:g} m sobre suelo {suelo}",
+                               f"Separacion {paso_mm:g} mm, condensador de sintonia {c_pF:g} pF"))
+
+
+def bucle_magnetico_por_defecto(f_MHz: float, altura_m: float = 10.0, suelo: str = "normal") -> dict:
+    return {"lado_mm": BUCLE_LADO_MM, "c_pF": 0.0, "altura_mm": altura_m * 1000, "suelo": suelo}
+
+
+def bucle_magnetico(f_MHz: float, diametro_mm: float, lado_mm: float = BUCLE_LADO_MM, c_pF: float = 0.0, altura_mm: float = 10000.0,
+                    suelo: str = "normal", cobre: bool = True, barrido: Barrido | None = None, densidad: float = 1.0) -> Modelo:
+    """Bucle magnético de una vuelta cuadrado, de `lado_mm`, en un plano vertical (x–z), con su borde de abajo a `altura_mm` sobre suelo
+    real. La fuente va en un hueco de 50 mm del centro del lado de abajo y el condensador de sintonía (`c_pF`, en serie) en el centro del
+    de arriba. Con `cobre` el hilo lleva la conductividad del cobre (las pérdidas mandan en un bucle pequeño). El bucle de acoplamiento
+    del coaxial no está en el modelo."""
+    _comprobar_hf(f_MHz, diametro_mm, altura_mm, suelo)
+    lado = lado_mm / 1000
+    if lado < 0.1 or lado > 0.2 * 299.792458 / f_MHz:
+        raise ValueError("el lado debe estar entre 0,1 m y 0,2 λ: un bucle mayor ya no es «pequeño»")
+    if c_pF < 0:
+        raise ValueError("el condensador no puede ser negativo")
+    h, r, a, g = altura_mm / 1000, diametro_mm / 2000, lado, 0.05
+    paso = min(_paso_hf(f_MHz), g) / densidad                  # segmentos del largo del hueco: con otros el L del bucle sale un 15 % bajo
+    n = lambda largo: max(2, round(largo / paso))     # noqa: E731
+    mitad = (lado - g) / 2
+    nt = n(lado)
+    nt += 1 - nt % 2
+    hilos = (Hilo((-g / 2, 0, h), (g / 2, 0, h), r, 1), Hilo((g / 2, 0, h), (a / 2, 0, h), r, n(mitad)),
+             Hilo((a / 2, 0, h), (a / 2, 0, h + a), r, n(a)), Hilo((a / 2, 0, h + a), (-a / 2, 0, h + a), r, nt),
+             Hilo((-a / 2, 0, h + a), (-a / 2, 0, h), r, n(a)), Hilo((-a / 2, 0, h), (-g / 2, 0, h), r, n(mitad)))
+    cargas = [Conductividad(5.8e7)] if cobre else []
+    if c_pF > 0:
+        cargas.append(Carga(hilo=4, segmento_inicial=nt // 2 + 1, segmento_final=nt // 2 + 1, c=c_pF * 1e-12))
+    return Modelo("Bucle magnético", f_MHz, hilos, Puerto(1, 1), cargas=tuple(cargas), barrido=barrido, suelo=SUELOS[suelo],
+                  comentarios=(f"Bucle magnetico cuadrado de {lado:.2f} m a {f_MHz:g} MHz, tubo de {diametro_mm:g} mm, a {h:g} m sobre suelo {suelo}",
+                               f"Condensador de sintonia {c_pF:g} pF"))

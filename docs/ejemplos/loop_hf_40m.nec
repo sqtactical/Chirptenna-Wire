@@ -1,0 +1,15 @@
+CM Lazo de onda completa de HF
+CM Lazo cuadrado de onda completa a 7.1 MHz, hilo de 2 mm, horizontal a 10 m sobre suelo normal
+CM Lado 10.93 m, perimetro 43.74 m; la ROE va contra 100 ohm (balun 2:1 ideal)
+CM Generado por Chirptenna Wire
+CE
+GW 1 29 -5.46704271 -5.46704271 10 5.46704271 -5.46704271 10 0.001
+GW 2 29 5.46704271 -5.46704271 10 5.46704271 5.46704271 10 0.001
+GW 3 29 5.46704271 5.46704271 10 -5.46704271 5.46704271 10 0.001
+GW 4 29 -5.46704271 5.46704271 10 -5.46704271 -5.46704271 10 0.001
+GE -1
+GN 2 0 0 0 13 0.005 0 0 0 0
+EX 0 1 15 0 1 0 0 0 0 0
+FR 0 1 0 0 7.1 0
+RP 0 19 72 1000 0 0 5 5 0 0
+EN

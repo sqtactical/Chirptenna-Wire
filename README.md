@@ -46,6 +46,17 @@ las decisiones pendientes están en [`docs/PROPUESTA.md`](docs/PROPUESTA.md); el
 | Halo | **Simulado** en espacio libre con un transformador λ/4 ideal de 25 Ω (dos coaxiales de 50 Ω en paralelo; ROE ≈ 1,0, ≈ 1,2 dBi, omnidireccional con polarización horizontal), sin medir ni validar frente a un caso publicado | 1 hoja A4: vista desde arriba, lista de corte, ROE y sensibilidad al radio |
 | Dos Yagis de 5 elementos apiladas | **Simulado** en espacio libre con líneas ideales de 75 Ω iguales (ROE ≈ 1,0, 12,2 dBi hacia delante, delante/detrás ≈ 10 dB), sin medir | 2 hojas A4: vista lateral con las líneas de fase y lista de corte, y los elementos de cada Yagi |
 | Batwing (dipolo de alas) | **Simulado**, sin medir ni validar frente a un caso publicado | 1 hoja A4: vista, lista de corte (radios y borde), ROE y abanico a 1:1 |
+| Slim Jim | **Simulado** en espacio libre (ROE ≈ 1,0 sin adaptador, 2,7 dBi), sin medir ni validar frente a un caso publicado | 2 hojas A4: resumen con lista de corte y ROE, y detalle 1:1 de la U y la toma |
+| Hélice axial | **Simulado** en espacio libre con plano de malla (9 dBi, razón axial ≈ 1 dB; adaptador de λ/4 ideal), sin medir ni validar | 1 hoja A4: vista, lista de corte, Z, adaptador, ganancia y ROE |
+| Windom / OCFD (HF) | **Simulado** sobre suelo real con transformador 4:1 ideal, sin medir | 2 hojas A4: antena y ROE por banda (40/20/10 m), y el transformador 4:1 |
+| L invertida / vertical con T, top hat o bobina (160 m a 2200 m) | **Simulado** sobre suelo real con radiales y bobina de Q 200, sin medir; la pérdida del suelo de NEC2 en LF es optimista | 2 hojas A4: vista, lista de corte, bobina y red en L, eficiencia según radiales |
+| V invertida cargada / EFHW de dos bandas con trampa / lazo de onda completa (HF) | **Simulado** sobre suelo real con bobinas, trampa y transformadores ideales, sin medir | 2 a 4 hojas A4: vista, lista de corte, ROE por banda, balun o transformador y trampa |
+| Yagi de HF (2 o 3 elementos) / rómbica terminada | **Simulado** sobre suelo real (sin boom, mástil ni terminación real), sin medir | 1 hoja A4: vista desde arriba, lista de corte, ganancia y delante/detrás |
+| QFH (hélice cuadrifilar) | **Simulado** en espacio libre con línea de fase ideal, sin medir ni validar | 1 hoja A4: vista, lista de corte, ROE y razón axial |
+| Bucle de cuadro de recepción | **Simulado** sobre suelo real, de recepción, sin medir | 1 hoja A4: vista, lista de corte, L, C, Q y altura efectiva |
+| Dipolo cargado (160 m) | **Simulado** sobre suelo real con bobinas de Q 200, sin medir | 1 hoja A4: vista, lista de corte, bobinas, ROE |
+| Beverage (recepción) | **Simulado** sobre suelo real, de recepción, sin medir | 1 hoja A4: vista, piezas, delante/detrás |
+| Bucle magnético pequeño | **Simulado**, sin medir; el condensador y sus pérdidas mandan | 1 hoja A4: vista, tubo, condensador, Q, eficiencia |
 
 ### Ganancia teórica
 
@@ -62,6 +73,11 @@ propia simulación, el cajetín da esa.
 | Colineal bibanda (145 / 433 MHz), 2 y 4 secciones | 2,2 / 3,9 y 3,2 / 4,7 |
 | Yagi bibanda (145 / 433 MHz) | 6,2 / 6,3 |
 | Moxon rectangular | 6,6 |
+| Slim Jim / hélice axial (6 vueltas) / Windom de HF | 2,7 / 9,0 / 6,0 |
+| L invertida 160 m / vertical con sombrero 630 m / dipolo cargado 160 m | 1,0 / −0,2 / 2,1 (eficiencia 41 / 31 / 25 %) |
+| Beverage 160 m / bucle magnético 1 m en 80 m | −11,5 / −13,1 |
+| V invertida cargada 160 m / EFHW con trampa 40–30 m / lazo de onda completa 40 m | 1,3 / 5,7 / 6,7 |
+| Yagi de HF de 3 el. 20 m / rómbica 20 m / QFH 137 MHz | 11,9 / 14,0 / 4,1 |
 | Quad cúbica de 2 elementos | 8,4 |
 | Cuatro dipolos apilados en fase | 9,6 |
 | Delta loop | 4,1 |

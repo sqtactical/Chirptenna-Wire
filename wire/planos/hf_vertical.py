@@ -48,8 +48,12 @@ def _hoja(diseno: Diseno) -> Hoja:
                   filas, 180)
         avisos = [tr("La ganancia es la máxima del diagrama: una vertical sobre suelo normal pierde en el suelo y puede salir por debajo de 0 dBi."),
                   tr("Con radiales elevados la resistencia es de 30 a 45 Ω; con pocos radiales o suelo pobre sube y las pérdidas también.")]
+        if r.get("eficiencia_radiales"):
+            e = r["eficiencia_radiales"]
+            avisos.append(tr("Eficiencia simulada con 4 / 8 / 16 / 32 radiales: {0} / {1} / {2} / {3} % (el suelo real pierde más que NEC2).",
+                             *(fmt(100 * e[k], 0) for k in ("4", "8", "16", "32"))))
         hoja.anadir(Texto(14, y + 6, "\n".join(avisos), 6.0, VERDE))
-        y += 20
+        y += 24 if len(avisos) > 2 else 20
     else:
         seccion(hoja, 14, y0 + 6, tr("SIN SIMULAR"), tr("Cotas de partida, sin ajustar"))
         hoja.anadir(Texto(14, y0 + 18, tr("Simula el diseño en el escritorio (PyNEC) o\nabre el .nec en 4nec2/xnec2c."), 6.3))

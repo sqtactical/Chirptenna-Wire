@@ -1,0 +1,13 @@
+CM Windom (OCFD)
+CM Windom / OCFD a 7.1 MHz, hilo de 2 mm a 10 m sobre suelo normal
+CM Largo total 20.61 m, fuente a 30 % (6.12 m y 14.49 m)
+CM Generado por Chirptenna Wire
+CE
+GW 1 29 -6.1234695 0 10 0 0 10 0.001
+GW 2 69 0 0 10 14.4907464 0 10 0.001
+GE -1
+GN 2 0 0 0 13 0.005 0 0 0 0
+EX 0 1 29 0 1 0 0 0 0 0
+FR 0 1 0 0 7.1 0
+RP 0 19 72 1000 0 0 5 5 0 0
+EN

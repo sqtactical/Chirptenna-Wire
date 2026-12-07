@@ -84,7 +84,7 @@ def main(argv: list[str] | None = None) -> int:
         s.add_argument("--conector", choices=("SO-239", "N", "SMA"), help="conector del ground plane (SO-239 por defecto) o de la cantenna (N por defecto; SMA solo en la cantenna)")
         s.add_argument("--lata", type=float, help="diámetro interior de la lata de la cantenna en mm (0,68 λ si falta; la lata real manda)")
         s.add_argument("--largo-lata", type=float, help="largo de la lata de la cantenna en mm (0,75 λg si falta)")
-        s.add_argument("--elementos", type=int, help="número de elementos de la Yagi, de 3 a 15 (3), o de secciones de la colineal, de 2 a 6 (3)")
+        s.add_argument("--elementos", type=int, help="número de elementos de la Yagi, de 3 a 15 (3), de secciones de la colineal, de 2 a 6 (3), o de vueltas de la hélice, de 3 a 15 (6)")
         s.add_argument("--eje", choices=("ninguno", "aislado", "unido"),
                        help="eje de la Yagi: no metálico (ninguno), metálico con los elementos aislados o con ellos unidos")
         s.add_argument("--eje-mm", type=float, help="diámetro del eje metálico en mm (1 %% de λ)")

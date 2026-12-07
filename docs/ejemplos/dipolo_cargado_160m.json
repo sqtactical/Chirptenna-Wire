@@ -1,0 +1,50 @@
+{
+  "tipo": "dipolo_cargado",
+  "f_MHz": 1.85,
+  "diametro_mm": 3.0,
+  "geometria": {
+    "largo_mm": 53476.49250810811,
+    "posicion": 0.55,
+    "bobina_uH": 60.645752975271535,
+    "q_bobina": 200.0,
+    "altura_mm": 10000.0,
+    "suelo": "normal"
+  },
+  "nombre": "dipolo_cargado_1.85",
+  "material": "varilla de latón o aluminio",
+  "resultados": {
+    "motor": "PyNEC",
+    "z0_ohm": 50.0,
+    "f_MHz": 1.85,
+    "r_ohm": 29.900126628009467,
+    "x_ohm": -2.187691163029053e-05,
+    "roe": 1.6722337206818556,
+    "ganancia_dBi": 2.109630250034188,
+    "bandas": [
+      {
+        "banda": "160 m",
+        "f_MHz": 1.85,
+        "r_ohm": 29.900126628009467,
+        "x_ohm": -2.187691163029053e-05,
+        "roe": 1.6722337206818556,
+        "roe_max": 27.88068657262227,
+        "ganancia_dBi": 2.109630250034188
+      }
+    ],
+    "eficiencia": 0.24714983907853685,
+    "r_bobina_ohm": 7.049397324685773
+  },
+  "estado": "Simulado",
+  "plano": {
+    "papel": "A4",
+    "grandes": "mosaico",
+    "orientacion": "auto",
+    "solape_mm": 10.0,
+    "unidades": "mm",
+    "idioma": "es",
+    "sobrante_mm": null
+  },
+  "version": 1,
+  "cable": null,
+  "medida": null
+}

@@ -1,0 +1,53 @@
+{
+  "tipo": "yagi_hf",
+  "f_MHz": 14.15,
+  "diametro_mm": 25.0,
+  "geometria": {
+    "excitado_mm": 9997.270837900021,
+    "reflector_mm": 10817.921729100708,
+    "sep_reflector_mm": 4701.466081241615,
+    "altura_mm": 12000.0,
+    "suelo": "normal",
+    "n_elementos": 3.0,
+    "director_mm": 8930.282102855605,
+    "sep_director_mm": 4375.161892702545
+  },
+  "nombre": "yagi_hf_14.15",
+  "material": "varilla de latón o aluminio",
+  "resultados": {
+    "motor": "PyNEC",
+    "z0_ohm": 50.0,
+    "f_MHz": 14.175,
+    "r_ohm": 50.09683645205524,
+    "x_ohm": 1.7471912439677033,
+    "roe": 1.0355801826807574,
+    "ganancia_dBi": 11.879109377597864,
+    "bandas": [
+      {
+        "banda": "20 m",
+        "f_MHz": 14.175,
+        "r_ohm": 50.09683645205524,
+        "x_ohm": 1.7471912439677033,
+        "roe": 1.0355801826807574,
+        "roe_max": 1.3296497528563538,
+        "ganancia_dBi": 11.879109377597864
+      }
+    ],
+    "ganancia_frente_dBi": 11.718437959817606,
+    "relacion_delante_detras_dB": 13.242857008049501,
+    "elevacion_grados": 20.0
+  },
+  "estado": "Simulado",
+  "plano": {
+    "papel": "A4",
+    "grandes": "mosaico",
+    "orientacion": "auto",
+    "solape_mm": 10.0,
+    "unidades": "mm",
+    "idioma": "es",
+    "sobrante_mm": null
+  },
+  "version": 1,
+  "cable": null,
+  "medida": null
+}

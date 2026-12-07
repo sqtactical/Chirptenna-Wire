@@ -24,7 +24,10 @@ from wire.cables import CABLES  # noqa: E402
 from wire import ganancias  # noqa: E402
 from wire.diseno import (BANDAS, CATEGORIAS, CONECTORES, ESTADO_TIPO, RESUMEN, TIPOS, TIPOS_COAXIAL, ConfigPlano, Diseno,  # noqa: E402
                          banda_de)
-from wire.generadores import BOOMS, CONECTORES_LATA, LATAS, RELACIONES, SUELOS, TIPOS_HF  # noqa: E402
+from wire.generadores import BOOMS, CONECTORES_LATA, LATAS, RELACIONES, SUELOS, TIPOS_HF, TIPOS_MF  # noqa: E402
+
+# frecuencia de partida de los tipos de MF, LF y 160 m (MHz)
+F_MF = {"l_invertida": 1.85, "vertical_t": 0.4755, "vertical_top_hat": 0.4755, "vertical_acortada": 1.85, "beverage": 1.85, "bucle_magnetico": 3.65, "bucle_cuadro": 1.0, "yagi_hf": 14.15, "romboidal": 14.2}
 from wire.aisladores import TIPOS_AISLADORES  # noqa: E402
 from wire.impresion3d import TIPOS_3D  # noqa: E402
 from wire.planos.comun import fmt  # noqa: E402
@@ -132,12 +135,17 @@ def pagina(idioma: str | None = None) -> None:
                     if s["f"] < 400:
                         s["f"] = 2441.75
                     s["lata"] = s["largo_lata"] = s["lata_comun"] = None
-                elif hf and not 1.8 <= s["f"] <= 30:
+                elif clave in F_MF and s["f"] in (7.1, 145.0):      # MF, LF y 160 m: otra banda de partida
+                    s["f"] = F_MF[clave]
+                elif hf and not (0.1 if clave in F_MF else 1.8) <= s["f"] <= 30:
                     s["f"] = 7.1
                 elif not hf and s["f"] < 30:
                     s["f"] = 145.0
-                s["altura"] = {"vinv_hf": 12.0, "vertical_hf": 2.0, "colineal": 5.0, "colineal_bibanda": 5.0}.get(clave, 10.0)
-                if clave == "trampas":
+                s["altura"] = {"vinv_hf": 12.0, "vertical_hf": 2.0, "colineal": 5.0, "colineal_bibanda": 5.0, "beverage": 2.5, "yagi_hf": 12.0, "romboidal": 15.0, "bucle_cuadro": 1.5,
+                               **{t: 0.3 for t in TIPOS_MF}}.get(clave, 10.0)
+                if clave == "efhw_trampa":
+                    s["bandas"] = "40 m, 30 m"
+                elif clave == "trampas":
                     s["bandas"] = "40 m, 20 m"
                 elif clave == "abanico":
                     s["bandas"] = "40 m, 20 m, 15 m"
@@ -227,7 +235,7 @@ def pagina(idioma: str | None = None) -> None:
                             f_campo.set_value(round((a + b) / 2, 3))
 
                     ui.select(banda_opts, value=None, label=tr("Banda"), on_change=poner_banda).classes("w-full")
-                    f_campo = ui.number(tr("Frecuencia (MHz)"), value=s["f"], min=30, max=3000, step=0.001, format="%.3f") \
+                    f_campo = ui.number(tr("Frecuencia (MHz)"), value=s["f"], min=0.1, max=3000, step=0.001, format="%.3f") \
                         .classes("w-full").bind_value(s, "f")
                     diam = ui.number(tr("Diámetro del alambre (mm)"), value=s["diametro"], min=0.5, max=20, step=0.1) \
                         .classes("w-full").bind_value(s, "diametro")
@@ -277,7 +285,7 @@ def pagina(idioma: str | None = None) -> None:
                                 .bind_value(s, "f_alta")
                             ui.label(tr("Banda baja = la frecuencia de arriba. Secciones: 2 o 4.")).classes("text-xs opacity-70")
                     with ui.column().classes("w-full") as campos_hf:
-                        ui.number(tr("Altura del hilo (m)"), min=1.5, max=60, step=0.5).classes("w-full").bind_value(s, "altura")
+                        ui.number(tr("Altura del hilo (m)"), min=0.02, max=60, step=0.01).classes("w-full").bind_value(s, "altura")
                         ui.select({"pobre": tr("pobre"), "normal": tr("normal"), "bueno": tr("bueno"), "mar": tr("de mar")},
                                   label=tr("Suelo")).classes("w-full").bind_value(s, "suelo")
                         with ui.column().classes("w-full") as campos_bandas:
@@ -297,8 +305,8 @@ def pagina(idioma: str | None = None) -> None:
                         campos_colineal.set_visibility(t in ("colineal", "colineal_bibanda"))
                         campos_bibanda.set_visibility(t == "colineal_bibanda")
                         campos_hf.set_visibility(t in TIPOS_HF or (t in ("colineal", "colineal_bibanda") and s["col_suelo"]))
-                        campos_bandas.set_visibility(t in ("abanico", "trampas"))
-                        campos_efhw.set_visibility(t == "efhw")
+                        campos_bandas.set_visibility(t in ("abanico", "trampas", "efhw_trampa"))
+                        campos_efhw.set_visibility(t in ("efhw", "efhw_trampa"))
 
                     campos_visibles()
                     ui.select(list(ConfigPlano.VALORES["papel"]), value=s["papel"], label=tr("Papel")).classes("w-full") \
@@ -350,11 +358,11 @@ def pagina(idioma: str | None = None) -> None:
                                 e["f_alta_MHz"] = float(s["f_alta"])
                         if t in TIPOS_HF or (t in ("colineal", "colineal_bibanda") and s["col_suelo"]):
                             e.update(altura_m=float(s["altura"]), suelo=s["suelo"])
-                        if t in ("abanico", "trampas"):
+                        if t in ("abanico", "trampas", "efhw_trampa"):
                             e["bandas"] = [b.strip() for b in str(s["bandas"]).split(",") if b.strip()]
-                        if t == "efhw":
+                        if t in ("efhw", "efhw_trampa"):
                             e.update(relacion=int(s["relacion"]), potencia_w=float(s["potencia"]))
-                            if s["largo_max"]:
+                            if t == "efhw" and s["largo_max"]:
                                 e["largo_max_m"] = float(s["largo_max"])
                         return e
 
@@ -422,7 +430,7 @@ def pagina(idioma: str | None = None) -> None:
             s["altura"], s["suelo"] = g["altura_mm"] / 1000, g["suelo"]
             if g.get("bandas"):
                 s["bandas"] = ", ".join(g["bandas"])
-        if d.tipo == "efhw":
+        if d.tipo in ("efhw", "efhw_trampa"):
             s["relacion"], s["potencia"] = int(g["relacion"]), g.get("potencia_w") or 100.0
         campos_visibles()
         if d.cable:

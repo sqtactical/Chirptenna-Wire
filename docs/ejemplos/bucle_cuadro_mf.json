@@ -1,0 +1,43 @@
+{
+  "tipo": "bucle_cuadro",
+  "f_MHz": 1.0,
+  "diametro_mm": 3.0,
+  "geometria": {
+    "lado_mm": 1000.0,
+    "vueltas": 5.0,
+    "paso_mm": 15.0,
+    "c_pF": 321.0925545893921,
+    "altura_mm": 1500.0,
+    "suelo": "normal"
+  },
+  "nombre": "bucle_cuadro_1",
+  "material": "varilla de latón o aluminio",
+  "resultados": {
+    "motor": "PyNEC",
+    "f_MHz": 1.0,
+    "l_uH": 79.58075749931214,
+    "c_pF": 321.0925545893921,
+    "x_residual_ohm": -0.0020921384985083382,
+    "r_ohm": 0.6227245707155349,
+    "r_radiacion_ohm": 1e-09,
+    "r_perdidas_ohm": 0.7879468613539693,
+    "q": 634.5867597722288,
+    "ancho_banda_kHz": 1.57582865479092,
+    "eficiencia": 1.2691211143509448e-09,
+    "ganancia_dBi": -30.85797078324959,
+    "altura_efectiva_m": 0.10479225109758408
+  },
+  "estado": "Simulado",
+  "plano": {
+    "papel": "A4",
+    "grandes": "mosaico",
+    "orientacion": "auto",
+    "solape_mm": 10.0,
+    "unidades": "mm",
+    "idioma": "es",
+    "sobrante_mm": null
+  },
+  "version": 1,
+  "cable": null,
+  "medida": null
+}

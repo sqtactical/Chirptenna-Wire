@@ -1,0 +1,41 @@
+{
+  "tipo": "bucle_magnetico",
+  "f_MHz": 3.65,
+  "diametro_mm": 20.0,
+  "geometria": {
+    "lado_mm": 1000.0,
+    "c_pF": 614.7288674177723,
+    "altura_mm": 10000.0,
+    "suelo": "normal"
+  },
+  "nombre": "bucle_magnetico_3.65",
+  "material": "varilla de latón o aluminio",
+  "resultados": {
+    "motor": "PyNEC",
+    "f_MHz": 3.65,
+    "l_uH": 3.0651615033197963,
+    "c_pF": 614.7288674177723,
+    "x_residual_ohm": 1.963585896359732e-05,
+    "r_ohm": 0.03202085885261128,
+    "r_radiacion_ohm": 0.0011491419093084523,
+    "r_perdidas_ohm": 0.05451579609695352,
+    "q": 1262.8284734033284,
+    "ancho_banda_kHz": 2.8903371098081387,
+    "eficiencia": 0.02064390890328811,
+    "ganancia_dBi": -13.104231846923756,
+    "tension_condensador_5W_V": 672.2608133405689
+  },
+  "estado": "Simulado",
+  "plano": {
+    "papel": "A4",
+    "grandes": "mosaico",
+    "orientacion": "auto",
+    "solape_mm": 10.0,
+    "unidades": "mm",
+    "idioma": "es",
+    "sobrante_mm": null
+  },
+  "version": 1,
+  "cable": null,
+  "medida": null
+}

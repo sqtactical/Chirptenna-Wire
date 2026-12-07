@@ -139,4 +139,74 @@ MINIATURAS = {
 <path d="M60 30 L36 6 M60 30 L84 6 M60 30 L48 6 M60 30 L72 6" stroke="{COBRE}" stroke-width="2.4"/>
 <path d="M60 30 L36 54 M60 30 L84 54 M60 30 L48 54 M60 30 L72 54" stroke="{COBRE}" stroke-width="2.4"/>
 <circle cx="60" cy="30" r="2.2" stroke="currentColor" stroke-width="1.3"/></svg>''',
+    "slim_jim": f'''<svg {_CAB}>
+<path d="M12 12 H108" stroke="{COBRE}" stroke-width="3"/><path d="M12 12 V34 H56" stroke="{COBRE}" stroke-width="3"/>
+<path d="M12 34 H56 M70 34 H108 M108 12 V34" stroke="{COBRE}" stroke-width="3"/>
+<circle cx="24" cy="12" r="1.8" stroke="currentColor" stroke-width="1.2"/><circle cx="24" cy="34" r="1.8" stroke="currentColor" stroke-width="1.2"/>
+<line x1="24" y1="36" x2="24" y2="56" stroke="currentColor" stroke-width="2.6"/></svg>''',
+    "helice": f'''<svg {_CAB}>
+<ellipse cx="60" cy="52" rx="38" ry="5" stroke="currentColor" stroke-width="1.2" fill="none"/>
+<path d="M44 48 Q60 52 76 44 Q60 40 44 40 Q60 44 76 36 Q60 32 44 32 Q60 36 76 28 Q60 24 44 24 Q60 28 76 20 Q60 16 44 16" stroke="{COBRE}" stroke-width="2.6"/></svg>''',
+    "windom": f'''<svg {_CAB}>
+<line x1="6" y1="54" x2="114" y2="54" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3"/>
+<line x1="44" y1="54" x2="44" y2="26" stroke="currentColor" stroke-width="1.6"/>
+<line x1="8" y1="22" x2="112" y2="22" stroke="{COBRE}" stroke-width="3"/><rect x="39" y="18" width="10" height="8" rx="1.5" stroke="currentColor" stroke-width="1.3"/></svg>''',
+    "l_invertida": f'''<svg {_CAB}>
+<line x1="6" y1="54" x2="114" y2="54" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M30 54 V14 H100" stroke="{COBRE}" stroke-width="3"/><path d="M30 54 L8 54 M30 54 L52 54" stroke="{COBRE}" stroke-width="1.8"/></svg>''',
+    "vertical_t": f'''<svg {_CAB}>
+<line x1="6" y1="54" x2="114" y2="54" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M60 54 V14 M24 14 H96" stroke="{COBRE}" stroke-width="3"/><rect x="55" y="38" width="10" height="7" rx="1.5" stroke="currentColor" stroke-width="1.3"/></svg>''',
+    "vertical_top_hat": f'''<svg {_CAB}>
+<line x1="6" y1="54" x2="114" y2="54" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M60 54 V14 M20 18 L60 12 L100 18 M30 22 L60 12 L90 22" stroke="{COBRE}" stroke-width="2.4"/><rect x="55" y="38" width="10" height="7" rx="1.5" stroke="currentColor" stroke-width="1.3"/></svg>''',
+    "vertical_acortada": f'''<svg {_CAB}>
+<line x1="6" y1="54" x2="114" y2="54" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M60 54 V20" stroke="{COBRE}" stroke-width="3"/><path d="M52 44 H68 M52 40 H68 M52 36 H68" stroke="currentColor" stroke-width="1.6"/></svg>''',
+    "dipolo_cargado": f'''<svg {_CAB}>
+<line x1="6" y1="54" x2="114" y2="54" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3"/>
+<line x1="60" y1="54" x2="60" y2="26" stroke="currentColor" stroke-width="1.6"/>
+<line x1="14" y1="22" x2="106" y2="22" stroke="{COBRE}" stroke-width="3"/>
+<path d="M32 22 q3 -7 6 0 q3 -7 6 0 M76 22 q3 -7 6 0 q3 -7 6 0" stroke="currentColor" stroke-width="1.5"/></svg>''',
+    "vinv_cargada": f'''<svg {_CAB}>
+<line x1="6" y1="54" x2="114" y2="54" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3"/>
+<line x1="60" y1="54" x2="60" y2="10" stroke="currentColor" stroke-width="1.6"/>
+<path d="M60 12 L16 40 M60 12 L104 40" stroke="{COBRE}" stroke-width="3"/>
+<path d="M36 26 q3 -6 6 0 q3 -6 6 0 M72 26 q3 -6 6 0 q3 -6 6 0" stroke="currentColor" stroke-width="1.5"/></svg>''',
+    "loop_hf": f'''<svg {_CAB}>
+<line x1="6" y1="54" x2="114" y2="54" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M30 36 L82 36 L98 20 L46 20 Z" stroke="{COBRE}" stroke-width="3" fill="none"/>
+<line x1="56" y1="36" x2="56" y2="54" stroke="currentColor" stroke-width="1.4"/></svg>''',
+    "yagi_hf": f'''<svg {_CAB}>
+<line x1="6" y1="54" x2="114" y2="54" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3"/>
+<line x1="16" y1="30" x2="104" y2="30" stroke="currentColor" stroke-width="1.6"/>
+<line x1="16" y1="30" x2="16" y2="30" stroke="currentColor"/>
+<path d="M30 14 V46 M58 18 V42 M86 22 V38" stroke="{COBRE}" stroke-width="3.2"/>
+<path d="M96 30 H110 M106 26 L110 30 L106 34" stroke="currentColor" stroke-width="1.3"/></svg>''',
+    "qfh": f'''<svg {_CAB}>
+<path d="M44 10 H76 M44 48 H76" stroke="{COBRE}" stroke-width="2.4"/>
+<path d="M44 10 C44 24 76 34 76 48 M76 10 C76 24 44 34 44 48" stroke="{COBRE}" stroke-width="2.6" fill="none"/>
+<path d="M60 10 V6 M56 6 L60 2 L64 6" stroke="currentColor" stroke-width="1.3"/></svg>''',
+    "romboidal": f'''<svg {_CAB}>
+<line x1="6" y1="54" x2="114" y2="54" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M12 36 L60 14 L108 36 L60 58 Z" stroke="{COBRE}" stroke-width="2.6" fill="none"/>
+<rect x="104" y="32" width="8" height="8" rx="1.5" stroke="currentColor" stroke-width="1.3"/></svg>''',
+    "bucle_cuadro": f'''<svg {_CAB}>
+<line x1="6" y1="56" x2="114" y2="56" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3"/>
+<rect x="34" y="12" width="48" height="40" stroke="{COBRE}" stroke-width="2.6" fill="none"/><rect x="40" y="18" width="36" height="28" stroke="{COBRE}" stroke-width="2.2" fill="none"/>
+<rect x="46" y="24" width="24" height="16" stroke="{COBRE}" stroke-width="1.8" fill="none"/>
+<path d="M90 24 V38 M95 24 V38" stroke="currentColor" stroke-width="1.6"/></svg>''',
+    "efhw_trampa": f'''<svg {_CAB}>
+<line x1="6" y1="54" x2="114" y2="54" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3"/>
+<line x1="14" y1="54" x2="14" y2="22" stroke="currentColor" stroke-width="1.6"/>
+<line x1="14" y1="22" x2="106" y2="22" stroke="{COBRE}" stroke-width="3"/>
+<rect x="10" y="22" width="9" height="9" rx="1.5" stroke="currentColor" stroke-width="1.3"/>
+<path d="M60 22 m-4 0 a4 6 0 1 1 8 0 a4 6 0 1 1 -8 0" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>''',
+    "beverage": f'''<svg {_CAB}>
+<line x1="6" y1="54" x2="114" y2="54" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M14 54 V20 H106 V54" stroke="{COBRE}" stroke-width="2.6"/><rect x="101" y="38" width="10" height="7" rx="1.5" stroke="currentColor" stroke-width="1.3"/>
+<path d="M30 14 L10 14 M14 10 L10 14 L14 18" stroke="currentColor" stroke-width="1.3"/></svg>''',
+    "bucle_magnetico": f'''<svg {_CAB}>
+<rect x="34" y="8" width="52" height="44" rx="3" stroke="{COBRE}" stroke-width="3"/>
+<path d="M54 8 H66" stroke="currentColor" stroke-width="5"/><path d="M52 4 H68" stroke="currentColor" stroke-width="1.4"/></svg>''',
 }

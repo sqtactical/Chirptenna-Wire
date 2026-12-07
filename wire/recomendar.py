@@ -13,9 +13,9 @@ from . import ganancias
 from .diseno import TIPOS, disenar
 
 # (tipo, número de elementos o secciones o None): lo que se compara en cada rango de frecuencia
-VHF = ([("dipolo", None), ("jpole", None), ("gp", None), ("vinv", None), ("torniquete", None), ("batwing", None)]
+VHF = ([("dipolo", None), ("jpole", None), ("gp", None), ("vinv", None), ("torniquete", None), ("batwing", None), ("slim_jim", None), ("helice", None)]
        + [("colineal", n) for n in (2, 3, 4, 5, 6)] + [("yagi", n) for n in (3, 5, 7, 10, 15)])
-HF = [("dipolo_hf", None), ("vinv_hf", None), ("efhw", None), ("g5rv", None), ("vertical_hf", None)]
+HF = [("dipolo_hf", None), ("vinv_hf", None), ("efhw", None), ("g5rv", None), ("vertical_hf", None), ("windom", None), ("l_invertida", None)]
 
 
 def _tamano_m(diseno) -> float:

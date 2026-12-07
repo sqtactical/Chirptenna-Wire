@@ -41,6 +41,8 @@ def transformador(relacion: int, potencia_w: float) -> dict:
 
 def _titulo(diseno: Diseno) -> str:
     g = diseno.geometria
+    if diseno.tipo == "efhw_trampa":
+        return tr("EFHW {0}:1 con trampa · {1} MHz ({2})", int(g["relacion"]), frecuencia(diseno.f_MHz), texto_banda(diseno.f_MHz))
     return tr("EFHW {0}:1 · {1} MHz ({2})", int(g["relacion"]), frecuencia(diseno.f_MHz), texto_banda(diseno.f_MHz))
 
 
@@ -55,11 +57,19 @@ def hojas(diseno: Diseno, fecha: str) -> list[Hoja]:
     return [_hoja_antena(diseno), _hoja_transformador(diseno), _hoja_ajuste(diseno)]
 
 
+def hojas_trampa(diseno: Diseno, fecha: str) -> list[Hoja]:
+    """EFHW de dos bandas: la antena, el transformador, su ajuste y la trampa (la hoja de las trampas del dipolo)."""
+    from .hf_dipolos import _hoja_trampas
+    return [_hoja_antena(diseno), _hoja_transformador(diseno), _hoja_ajuste(diseno), _hoja_trampas(diseno)]
+
+
 # ---------------------------------------------------------------- hoja 1: la antena
 
 def _hoja_antena(diseno: Diseno) -> Hoja:
     g = diseno.geometria
-    largo, cp, alto, rel = g["largo_mm"], g["contrapeso_mm"], g["altura_mm"], int(g["relacion"])
+    trampa = diseno.tipo == "efhw_trampa"
+    largo = g["interior_mm"] + g["trampa_largo_mm"] + g["exterior_mm"] if trampa else g["largo_mm"]
+    cp, alto, rel = g["contrapeso_mm"], g["altura_mm"], int(g["relacion"])
     suelo = g["suelo"]
     d = diseno.diametro_mm
     u = unidad(diseno)
@@ -81,22 +91,30 @@ def _hoja_antena(diseno: Diseno) -> Hoja:
                 Texto(x0 + 4, ya + 12, tr("transformador {0}:1", str(rel)), 5.4),
                 Texto(x0 + 4, yb - 8, tr("coaxial de 50 Ω con choke"), 5.4, GRIS),
                 Texto(x1 - 2, ya - 3, tr("aislador y cuerda"), 5.2, GRIS, ancla="derecha"))
+    if trampa:
+        xt = x0 + (x1 - x0) * g["interior_mm"] / largo
+        hoja.anadir(Rect(xt - 4, ya - 3, 8, 6, TINTA, 0.3, PVC), Texto(xt, ya + 12, tr("trampa {0} MHz", fmt(g["f_alta_MHz"], 2)), 5.4, GRIS, ancla="centro"),
+                    Cota(x0, ya - 18, xt, ya - 18, tr("interior {0}", _m(g["interior_mm"], diseno)), tam=5.2, ref1=(x0, ya - 4), ref2=(xt, ya - 4)))
     seccion(hoja, 14, 91, tr("LISTA DE CORTE"), tr("Corta con el sobrante; el hilo sobrante se recorta en el aislador del extremo"), VERDE)
     sob = diseno.sobrante_mm
     filas = [
-        [tr("Hilo, Ø {0} mm", fmt(d, 1)), "1", _m(largo, diseno), _m(largo + sob, diseno)],
+        *([] if trampa else [[tr("Hilo, Ø {0} mm", fmt(d, 1)), "1", _m(largo, diseno), _m(largo + sob, diseno)]]),
+        *([[tr("Tramo interior, Ø {0} mm", fmt(d, 1)), "1", _m(g["interior_mm"], diseno), _m(g["interior_mm"] + sob, diseno)],
+           [tr("Tramo exterior, Ø {0} mm", fmt(d, 1)), "1", _m(g["exterior_mm"], diseno), _m(g["exterior_mm"] + sob, diseno)],
+           [tr("Trampa LC (hoja 4)"), "1", tr("{0} µH · {1} pF", fmt(g["trampa_L_uH"], 2), fmt(g["trampa_C_pF"], 0)), "—"]] if trampa else []),
         [tr("Contrapeso, Ø {0} mm", fmt(d, 1)), "1", _m(cp, diseno), _m(cp + sob, diseno)],
         [tr("Aisladores de extremo y cuerda"), "2", "—", "—"],
         [tr("Transformador {0}:1 con caja", str(rel)), "1", tr("hojas 2 y 3"), "—"],
         [tr("Coaxial 50 Ω con choke 1:1 (ferritas)"), "1", tr("a medida"), "—"],
     ]
     tabla(hoja, 14, 103, [0, 62, 74, 98], [tr("Pieza"), tr("Cant."), tr("Final"), tr("Cortar a")], filas, 124)
+    y0 = max(148.0, 103 + 9 + 6.5 * len(filas) + 8)
     if r and r.get("bandas"):
-        seccion(hoja, 14, 148, tr("SIMULADO (NEC2) · SIN MEDIR"),
+        seccion(hoja, 14, y0, tr("SIMULADO (NEC2) · SIN MEDIR"),
                 tr("Suelo {0}, transformador ideal: la ROE es contra {1} Ω", tr(SUELO_NOMBRE[suelo]), fmt(r["z0_ohm"], 0)), VERDE)
         filas = [[b["banda"], fmt(b["f_MHz"], 2), fmt(b["roe"], 2), fmt(b["roe_max"], 2), f"{fmt(b['r_ohm'], 0)} {'+' if b['x_ohm'] >= 0 else '−'} j{fmt(abs(b['x_ohm']), 0)}",
                   fmt(b["ganancia_dBi"], 1)] for b in r["bandas"]]
-        y = tabla(hoja, 14, 160, [0, 24, 52, 80, 108, 148], [tr("Banda"), tr("f (MHz)"), tr("ROE centro"), tr("ROE máx."), tr("Z en el hilo (Ω)"), tr("dBi")],
+        y = tabla(hoja, 14, y0 + 12, [0, 24, 52, 80, 108, 148], [tr("Banda"), tr("f (MHz)"), tr("ROE centro"), tr("ROE máx."), tr("Z en el hilo (Ω)"), tr("dBi")],
                   filas, 180)
         aviso = []
         malas = [b["banda"] for b in r["bandas"] if b["roe"] > 2.0]
@@ -109,8 +127,8 @@ def _hoja_antena(diseno: Diseno) -> Hoja:
                         fmt(transformador(rel, g.get("potencia_w", 100.0))["tension_rms"], 0), fmt(g.get("potencia_w", 100.0), 0)))
         hoja.anadir(Texto(14, y + 6, "\n".join(aviso), 6.0, VERDE))
     else:
-        seccion(hoja, 14, 148, tr("SIN SIMULAR"), tr("Cotas de partida, sin ajustar"))
-        hoja.anadir(Texto(14, 160, tr("Simula el diseño en el escritorio (PyNEC) o\nabre el .nec en 4nec2/xnec2c."), 6.3))
+        seccion(hoja, 14, y0, tr("SIN SIMULAR"), tr("Cotas de partida, sin ajustar"))
+        hoja.anadir(Texto(14, y0 + 12, tr("Simula el diseño en el escritorio (PyNEC) o\nabre el .nec en 4nec2/xnec2c."), 6.3))
     regla(hoja, 14, 244)
     return hoja
 

@@ -1,0 +1,50 @@
+{
+  "tipo": "romboidal",
+  "f_MHz": 14.2,
+  "diametro_mm": 2.0,
+  "geometria": {
+    "pata_mm": 42224.28985915493,
+    "angulo": 35.0,
+    "r_terminacion_ohm": 700.0,
+    "altura_mm": 15000.0,
+    "suelo": "normal"
+  },
+  "nombre": "romboidal_14.2",
+  "material": "varilla de latón o aluminio",
+  "resultados": {
+    "motor": "PyNEC",
+    "z0_ohm": 800.0,
+    "f_MHz": 14.175,
+    "r_ohm": 723.3688189296906,
+    "x_ohm": -213.6056349200076,
+    "roe": 1.3461133047708653,
+    "ganancia_dBi": 14.042651171906861,
+    "bandas": [
+      {
+        "banda": "20 m",
+        "f_MHz": 14.175,
+        "r_ohm": 723.3688189296906,
+        "x_ohm": -213.6056349200076,
+        "roe": 1.3461133047708653,
+        "roe_max": 1.4265166567968375,
+        "ganancia_dBi": 14.042651171906861
+      }
+    ],
+    "ganancia_frente_dBi": 13.858720247938809,
+    "relacion_delante_detras_dB": 23.40470261143945,
+    "elevacion_grados": 15.0
+  },
+  "estado": "Simulado",
+  "plano": {
+    "papel": "A4",
+    "grandes": "mosaico",
+    "orientacion": "auto",
+    "solape_mm": 10.0,
+    "unidades": "mm",
+    "idioma": "es",
+    "sobrante_mm": null
+  },
+  "version": 1,
+  "cable": null,
+  "medida": null
+}

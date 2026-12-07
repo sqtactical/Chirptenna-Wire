@@ -1,0 +1,51 @@
+{
+  "tipo": "vinv_cargada",
+  "f_MHz": 1.85,
+  "diametro_mm": 4.0,
+  "geometria": {
+    "largo_mm": 53476.49250810811,
+    "posicion": 0.55,
+    "bobina_uH": 56.155738499493964,
+    "q_bobina": 200.0,
+    "altura_mm": 17000.0,
+    "suelo": "normal",
+    "apertura": 120.0
+  },
+  "nombre": "vinv_cargada_1.85",
+  "material": "varilla de latón o aluminio",
+  "resultados": {
+    "motor": "PyNEC",
+    "z0_ohm": 50.0,
+    "f_MHz": 1.85,
+    "r_ohm": 33.51718881738231,
+    "x_ohm": -2.9607033143374882e-06,
+    "roe": 1.491771886730246,
+    "ganancia_dBi": 1.3153292342789211,
+    "bandas": [
+      {
+        "banda": "160 m",
+        "f_MHz": 1.85,
+        "r_ohm": 33.51718881738231,
+        "x_ohm": -2.9607033143374882e-06,
+        "roe": 1.491771886730246,
+        "roe_max": 23.39122183518655,
+        "ganancia_dBi": 1.3153292342789211
+      }
+    ],
+    "eficiencia": 0.2576356493319637,
+    "r_bobina_ohm": 6.52748285449603
+  },
+  "estado": "Simulado",
+  "plano": {
+    "papel": "A4",
+    "grandes": "mosaico",
+    "orientacion": "auto",
+    "solape_mm": 10.0,
+    "unidades": "mm",
+    "idioma": "es",
+    "sobrante_mm": null
+  },
+  "version": 1,
+  "cable": null,
+  "medida": null
+}

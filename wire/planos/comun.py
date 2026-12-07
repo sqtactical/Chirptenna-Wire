@@ -89,7 +89,7 @@ def cajetin(hoja: Hoja, diseno: Diseno, escala: str, n: int, total: int, fecha: 
         (tr("Diseño"), diseno.nombre),
         (tr("Tipo"), diseno.nombre_tipo),
         (tr("Frecuencia"), tr("{0} MHz", frecuencia(diseno.f_MHz))
-                       + (tr(" · {0} ({1}–{2})", tr(banda[0]), fmt(banda[1], 0), fmt(banda[2], 0)) if banda else "")),
+                       + (tr(" · {0} ({1}–{2})", tr(banda[0]), frecuencia(banda[1]), frecuencia(banda[2])) if banda else "")),
         (tr("Material"), material),
         (tr("Escala"), escala),
         (tr("Hoja"), tr("{0} de {1} · {2}", n, total, hoja.papel)),
@@ -148,7 +148,7 @@ def grafica_roe(hoja: Hoja, x: float, y: float, ancho: float, alto: float, f: li
         if b1 > b0:
             hoja.anadir(Rect(sx(b0), y, sx(b1) - sx(b0), alto, None, relleno="#f3e6d3"))
     paso_f = _paso_bonito(f1 - f0)
-    decimales = 0 if float(paso_f).is_integer() else 1
+    decimales = 0 if float(paso_f).is_integer() else (1 if paso_f >= 0.1 else 2 if paso_f >= 0.01 else 3)
     k = math.ceil(f0 / paso_f - 1e-9)
     while k * paso_f <= f1 + 1e-9:
         v = k * paso_f

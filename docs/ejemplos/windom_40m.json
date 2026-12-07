@@ -1,0 +1,65 @@
+{
+  "tipo": "windom",
+  "f_MHz": 7.1,
+  "diametro_mm": 2.0,
+  "geometria": {
+    "largo_mm": 20614.215872582965,
+    "posicion": 0.2970508087912028,
+    "altura_mm": 10000.0,
+    "suelo": "normal",
+    "relacion": 4.0
+  },
+  "nombre": "windom_7.1",
+  "material": "varilla de latón o aluminio",
+  "resultados": {
+    "motor": "PyNEC",
+    "z0_ohm": 200.0,
+    "f_MHz": 7.1,
+    "r_ohm": 131.43755170982152,
+    "x_ohm": 30.68424858723434,
+    "roe": 1.5828790928608747,
+    "ganancia_dBi": 6.0268596001053645,
+    "bandas": [
+      {
+        "banda": "40 m",
+        "f_MHz": 7.1,
+        "r_ohm": 131.43755170982152,
+        "x_ohm": 30.68424858723434,
+        "roe": 1.5828790928608747,
+        "roe_max": 1.6771941382659858,
+        "ganancia_dBi": 6.0268596001053645
+      },
+      {
+        "banda": "20 m",
+        "f_MHz": 14.175,
+        "r_ohm": 104.71740144661996,
+        "x_ohm": -41.98610726874513,
+        "roe": 2.0234563343070646,
+        "roe_max": 2.3707502358668684,
+        "ganancia_dBi": 7.461239907796463
+      },
+      {
+        "banda": "10 m",
+        "f_MHz": 28.85,
+        "r_ohm": 392.31308274010746,
+        "x_ohm": -34.81260809499303,
+        "roe": 1.9823585052627444,
+        "roe_max": 5.921543050952471,
+        "ganancia_dBi": 9.433617115232916
+      }
+    ]
+  },
+  "estado": "Simulado",
+  "plano": {
+    "papel": "A4",
+    "grandes": "mosaico",
+    "orientacion": "auto",
+    "solape_mm": 10.0,
+    "unidades": "mm",
+    "idioma": "es",
+    "sobrante_mm": null
+  },
+  "version": 1,
+  "cable": null,
+  "medida": null
+}

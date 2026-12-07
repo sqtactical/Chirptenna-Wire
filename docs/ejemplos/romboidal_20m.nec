@@ -1,0 +1,16 @@
+CM Rombica terminada
+CM Romboidal terminada a 14.2 MHz, hilo de 2 mm a 15 m sobre suelo normal
+CM Patas de 42.22 m a 35 grados del eje, terminacion 700 ohm; la ROE va contra 800 ohm
+CM Generado por Chirptenna Wire
+CE
+GW 1 211 0 0 15 34.5881134 24.2188577 15 0.001
+GW 2 211 34.5881134 24.2188577 15 69.1762267 0 15 0.001
+GW 3 211 69.1762267 0 15 34.5881134 -24.2188577 15 0.001
+GW 4 211 34.5881134 -24.2188577 15 0 0 15 0.001
+GE -1
+GN 2 0 0 0 13 0.005 0 0 0 0
+LD 0 3 1 1 700 0 0
+EX 0 1 1 0 1 0 0 0 0 0
+FR 0 1 0 0 14.2 0
+RP 0 19 72 1000 0 0 5 5 0 0
+EN

@@ -18,7 +18,8 @@ def hojas(diseno: Diseno, fecha: str) -> list[Hoja]:
 
 
 def _titulo(diseno: Diseno) -> str:
-    return tr("J-pole · {0} MHz ({1})", frecuencia(diseno.f_MHz), texto_banda(diseno.f_MHz))
+    nombre = tr("Slim Jim") if diseno.tipo == "slim_jim" else tr("J-pole")
+    return tr("{0} · {1} MHz ({2})", nombre, frecuencia(diseno.f_MHz), texto_banda(diseno.f_MHz))
 
 
 def _resumen(diseno: Diseno) -> Hoja:

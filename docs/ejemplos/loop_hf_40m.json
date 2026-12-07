@@ -1,0 +1,45 @@
+{
+  "tipo": "loop_hf",
+  "f_MHz": 7.1,
+  "diametro_mm": 2.0,
+  "geometria": {
+    "lado_mm": 10934.085419752815,
+    "altura_mm": 10000.0,
+    "suelo": "normal"
+  },
+  "nombre": "loop_hf_7.1",
+  "material": "varilla de latón o aluminio",
+  "resultados": {
+    "motor": "PyNEC",
+    "z0_ohm": 100.0,
+    "f_MHz": 7.1,
+    "r_ohm": 149.40292305891955,
+    "x_ohm": -5.553694256681336,
+    "roe": 1.4977616578972586,
+    "ganancia_dBi": 6.66577579364692,
+    "bandas": [
+      {
+        "banda": "40 m",
+        "f_MHz": 7.1,
+        "r_ohm": 149.40292305891955,
+        "x_ohm": -5.553694256681336,
+        "roe": 1.4977616578972586,
+        "roe_max": 1.7050173548145435,
+        "ganancia_dBi": 6.66577579364692
+      }
+    ]
+  },
+  "estado": "Simulado",
+  "plano": {
+    "papel": "A4",
+    "grandes": "mosaico",
+    "orientacion": "auto",
+    "solape_mm": 10.0,
+    "unidades": "mm",
+    "idioma": "es",
+    "sobrante_mm": null
+  },
+  "version": 1,
+  "cable": null,
+  "medida": null
+}

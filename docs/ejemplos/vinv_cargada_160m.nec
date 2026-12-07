@@ -1,0 +1,17 @@
+CM V invertida cargada
+CM V invertida cargada a 1.85 MHz, hilo de 4 mm, vertice a 17 m sobre suelo normal
+CM Largo total 53.48 m, apertura 120 grados, bobinas de 56.1557 uH (Q 200) a 55 % del brazo
+CM Generado por Chirptenna Wire
+CE
+GW 1 10 0 0 17 12.7358003 0 9.64698228 0.002
+GW 2 8 12.7358003 0 9.64698228 23.1560005 0 3.63087687 0.002
+GW 3 10 0 0 17 -12.7358003 0 9.64698228 0.002
+GW 4 8 -12.7358003 0 9.64698228 -23.1560005 0 3.63087687 0.002
+GE -1
+GN 2 0 0 0 13 0.005 0 0 0 0
+LD 0 2 1 1 3.26374143 5.61557385e-05 0
+LD 0 4 1 1 3.26374143 5.61557385e-05 0
+EX 0 1 1 0 1 0 0 0 0 0
+FR 0 1 0 0 1.85 0
+RP 0 19 72 1000 0 0 5 5 0 0
+EN
