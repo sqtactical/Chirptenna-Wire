@@ -131,17 +131,14 @@ def pagina(idioma: str | None = None) -> None:
             def valores_por_tipo(clave: str) -> None:
                 """Al pasar de VHF/UHF a HF (o al revés) la frecuencia y los valores de antes no sirven."""
                 hf = clave in TIPOS_HF
-                if clave == "cantenna":                      # UHF alto: una lata de conservas va bien a 2,4 GHz
-                    if s["f"] < 400:
-                        s["f"] = 2441.75
+                if clave == "cantenna":
+                    sirve = s["f"] >= 400
                     s["lata"] = s["largo_lata"] = s["lata_comun"] = None
-                elif clave in F_MF and s["f"] in (7.1, 145.0):      # MF, LF y 160 m: otra banda de partida
-                    s["f"] = F_MF[clave]
-                elif hf and not (0.1 if clave in F_MF else 1.8) <= s["f"] <= 30:
-                    s["f"] = 7.1
-                elif not hf and s["f"] < 30:
-                    s["f"] = 145.0
-                s["altura"] = {"vinv_hf": 12.0, "delta_hf": 3.0, "vertical_hf": 2.0, "colineal": 5.0, "colineal_bibanda": 5.0, "beverage": 2.5, "yagi_hf": 12.0, "romboidal": 15.0, "bucle_cuadro": 1.5,
+                else:
+                    sirve = (0.1 if clave in F_MF else 1.8) <= s["f"] <= 30 if hf else s["f"] >= 30
+                if s["f"] == s.get("f_puesta", 145.0) or not sirve:      # la que escribió el usuario se respeta si sirve
+                    s["f"] = s["f_puesta"] = 2441.75 if clave == "cantenna" else F_MF.get(clave, 7.1) if hf else 145.0
+                s["altura"] = {"vinv_hf": 12.0, "vinv_cargada": 12.0, "delta_hf": 3.0, "vertical_hf": 2.0, "colineal": 5.0, "colineal_bibanda": 5.0, "beverage": 2.5, "yagi_hf": 12.0, "romboidal": 15.0, "bucle_cuadro": 1.5,
                                **{t: 0.3 for t in TIPOS_MF}}.get(clave, 10.0)
                 if clave == "efhw_trampa":
                     s["bandas"] = "40 m, 30 m"
@@ -171,7 +168,7 @@ def pagina(idioma: str | None = None) -> None:
                 resultado_rec = ui.column().classes("w-full gap-1")
 
                 def usar(fila: dict) -> None:
-                    s["f"] = float(rec["f"])
+                    s["f"], s["f_puesta"] = float(rec["f"]), None           # la del recomendador manda sobre la de partida del tipo
                     if fila["tipo"] == "yagi" and fila["elementos"]:
                         s["elementos"] = fila["elementos"]
                     elif fila["tipo"] == "colineal" and fila["elementos"]:

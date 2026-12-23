@@ -15,6 +15,7 @@ let categorias = [];
 let tiposHF = [];
 const mf = { l_invertida: 1.85, vertical_t: 0.4755, vertical_top_hat: 0.4755, vertical_acortada: 1.85, beverage: 1.85, bucle_magnetico: 3.65, bucle_cuadro: 1.0, yagi_hf: 14.15, romboidal: 14.2 };      // frecuencia de partida de los tipos de MF, LF y 160 m (MHz)
 let latas = [];
+let fPuesta = 145, alturaPuesta = 10;       // lo que propuso la página: si sigue igual, el usuario no lo ha tocado
 let TEXTOS = {};
 let IDIOMA = 'es';
 
@@ -226,21 +227,20 @@ $('galeria').onclick = (ev) => {
 };
 $('atras').onclick = () => pantalla('elegir');
 $('tipo').onchange = () => {
-  // al pasar de VHF/UHF a HF (o al revés) la frecuencia de antes no sirve: se propone la de 40 m o la de 2 m
-  const f = parseFloat($('f').value);
-  const hf = tiposHF.includes($('tipo').value);
-  if ($('tipo').value === 'cantenna') {                   // UHF alto: una lata de conservas va bien a 2,4 GHz
-    if (f < 400) { $('f').value = 2441.75; $('banda').value = ''; }
-    $('lata-mm').value = ''; $('largo-lata').value = ''; $('lata-comun').value = '';
+  // cada tipo tiene su frecuencia de partida; la que escribió el usuario se respeta si sirve para el tipo nuevo
+  const tipo = $('tipo').value, f = parseFloat($('f').value);
+  const hf = tiposHF.includes(tipo), lata = tipo === 'cantenna';
+  const sirve = lata ? f >= 400 : hf ? f >= (mf[tipo] ? 0.1 : 1.8) && f <= 30 : f >= 30;
+  if (f === fPuesta || !sirve) {
+    fPuesta = lata ? 2441.75 : hf ? mf[tipo] || 7.1 : 145;       // una lata de conservas va bien a 2,4 GHz
+    if (f !== fPuesta) { $('f').value = fPuesta; $('banda').value = ''; }
   }
-  else if (hf && mf[$('tipo').value] && [7.1, 145].includes(f)) { $('f').value = mf[$('tipo').value]; $('banda').value = ''; }     // MF, LF y 160 m: otra banda de partida
-  else if (hf && !(f >= (mf[$('tipo').value] ? 0.1 : 1.8) && f <= 30)) { $('f').value = 7.1; $('banda').value = ''; }
-  else if (!hf && f < 30) { $('f').value = 145; $('banda').value = ''; }
+  if (lata) { $('lata-mm').value = ''; $('largo-lata').value = ''; $('lata-comun').value = ''; }
   $('lata').classList.toggle('oculto', $('tipo').value !== 'cantenna');
   $('hf').classList.toggle('oculto', !conSuelo());
   $('hf-bandas').classList.toggle('oculto', !['abanico', 'trampas', 'efhw_trampa'].includes($('tipo').value));
-  { const porDefecto = { vinv_hf: 12, delta_hf: 3, vertical_hf: 2, l_invertida: 0.3, vertical_t: 0.3, vertical_top_hat: 0.3, vertical_acortada: 0.3, beverage: 2.5, yagi_hf: 12, romboidal: 15, bucle_cuadro: 1.5 }, h = parseFloat($('altura').value);      // el vértice va más alto; los radiales y el Beverage, bajos
-    if ([10, 12, 2, 0.3, 2.5, 15, 1.5].includes(h)) $('altura').value = porDefecto[$('tipo').value] ?? 10; }
+  { const porDefecto = { vinv_hf: 12, vinv_cargada: 12, delta_hf: 3, vertical_hf: 2, l_invertida: 0.3, vertical_t: 0.3, vertical_top_hat: 0.3, vertical_acortada: 0.3, beverage: 2.5, yagi_hf: 12, romboidal: 15, bucle_cuadro: 1.5 }, h = parseFloat($('altura').value);      // el vértice va más alto; los radiales y el Beverage, bajos
+    if (h === alturaPuesta) { alturaPuesta = porDefecto[tipo] ?? 10; $('altura').value = alturaPuesta; } }
   if ($('tipo').value === 'efhw_trampa') $('bandas').value = '40 m, 30 m';
   else if ($('tipo').value === 'trampas') $('bandas').value = '40 m, 20 m';          // las trampas son de dos bandas
   else if ($('tipo').value === 'abanico') $('bandas').value = '40 m, 20 m, 15 m';
@@ -259,7 +259,7 @@ $('elementos').addEventListener('change', () => {          // entero entre 3 y 1
 });
 $('col-suelo').addEventListener('change', () => {
   $('hf').classList.toggle('oculto', !conSuelo());
-  if ($('col-suelo').checked && parseFloat($('altura').value) === 10) $('altura').value = 5;            // la base de una colineal de VHF/UHF, en un mástil bajo
+  if ($('col-suelo').checked && parseFloat($('altura').value) === 10) { alturaPuesta = 5; $('altura').value = 5; }            // la base de una colineal de VHF/UHF, en un mástil bajo
 });
 $('lata-comun').addEventListener('change', () => {         // una lata de la lista fija el diámetro; el largo sale de la frecuencia
   const l = latas[parseInt($('lata-comun').value, 10)];

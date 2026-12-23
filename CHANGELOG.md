@@ -2,6 +2,9 @@
 
 ## Sin publicar
 
+- Corregido (web y escritorio): al cambiar de tipo se quedaba la frecuencia del anterior (tras la cantenna, un Slim Jim salía a 2441,75 MHz) y la V
+  cargada proponía 10 m de altura en vez de 12. Ahora se propone la de cada tipo salvo que el usuario haya escrito otra.
+
 - README nuevos (castellano e inglés), con capturas, dibujos y la tabla de tipos generada (`herramientas/tabla_tipos.py`); el detalle de cada tipo pasa a `docs/TIPOS.md`.
 
 - **Dos tipos de HF más**, «Simulado, sin medir» (07-12-2026): `plegado_hf` (dipolo plegado horizontal de dos hilos a 30 mm, ROE contra 300 Ω con transformador 6:1 ideal; 40 m a 10 m de altura: largo 20,05 m, Z 315 − j2 Ω, ROE 1,05, 6,0 dBi) y `delta_hf` (delta loop vertical de ≈ 1 λ de perímetro con la base a 3 m, alimentado en una esquina baja, ROE contra 100 Ω con balun 2:1 ideal; 40 m: lado 14,8 m, Z 147 − j8 Ω, ROE 1,48, 1,1 dBi). Ejemplos `plegado_hf_40m` y `delta_hf_40m`, planos de 2 hojas, traducciones y pruebas. **No añadidas, por existir ya o no ser simulables:** abanico, G5RV, torniquete, Yagi de VHF, delta de VHF y bucle de una vuelta ya estaban; los radiales enterrados no los admite NEC2 (solo hilos sobre el suelo o malla de suelo).

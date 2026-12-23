@@ -1,4 +1,4 @@
-﻿"""La web lite dentro de un navegador real: genera cada tipo en cada idioma y da el mismo plano que el escritorio (W5.4).
+"""La web lite dentro de un navegador real: genera cada tipo en cada idioma y da el mismo plano que el escritorio (W5.4).
 
 Necesita Playwright y un navegador: en la CI `playwright install chromium`; en local, `PRUEBA_WEB_CANAL=msedge`
 (o chrome). Pyodide se baja de jsdelivr, así que hace falta red. Se salta si no hay Playwright o no hay navegador.
@@ -15,6 +15,9 @@ import pytest
 from wire import planos
 from wire.diseno import TIPOS, TIPOS_COAXIAL, disenar
 from wire.generadores import TIPOS_HF
+
+F_PARTIDA = {"cantenna": 2441.75, "l_invertida": 1.85, "vertical_t": 0.4755, "vertical_top_hat": 0.4755, "vertical_acortada": 1.85, "beverage": 1.85,
+             "bucle_magnetico": 3.65, "bucle_cuadro": 1.0, "yagi_hf": 14.15, "romboidal": 14.2}       # el resto: 7,1 MHz en HF y 145 en VHF
 
 playwright_sync = pytest.importorskip("playwright.sync_api")
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -63,8 +66,8 @@ def test_cada_tipo_sale_igual_que_en_escritorio(web, pagina_nueva, idioma):
             timeout=60_000)
         pagina.wait_for_timeout(500)
         hojas = pagina.evaluate("actual.plano.hojas")
-        extra = {"abanico": {"bandas": ["40 m", "20 m", "15 m"]}, "trampas": {"bandas": ["40 m", "20 m"]}}.get(tipo, {})
-        esperado = planos.generar(disenar(tipo, 7.1 if tipo in TIPOS_HF else (2441.75 if tipo == "cantenna" else 145.0), 2.0, ajustar=False, idioma=idioma,
+        extra = {"abanico": {"bandas": ["40 m", "20 m", "15 m"]}, "trampas": {"bandas": ["40 m", "20 m"]}, "efhw_trampa": {"bandas": ["40 m", "30 m"]}}.get(tipo, {})
+        esperado = planos.generar(disenar(tipo, F_PARTIDA.get(tipo, 7.1 if tipo in TIPOS_HF else 145.0), 2.0, ajustar=False, idioma=idioma,
                                           cable="RG-58" if tipo in TIPOS_COAXIAL else None, **extra))
         assert hojas == [planos.a_svg(h) for h in esperado.hojas], f"{tipo} ({idioma}) no coincide con el escritorio"
         pagina.click("#atras")                                                          # y se vuelve a la galería
