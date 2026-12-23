@@ -38,6 +38,12 @@ no pide otra cosa, lo siguiente es la primera tarea sin marcar de la primera fas
 - Los archivos escritos con `Set-Content -Encoding utf8` de PowerShell 5.1 llevan BOM y rompen `ast.parse`: escribir con Python o la
   herramienta de edición.
 
+## README
+
+- `README.md` y `README.en.md` van en paralelo: arriba lo visual, lo largo en `<details>`. La tabla de tipos la escribe `herramientas/tabla_tipos.py` (no a
+  mano; `pruebas/test_readme.py` falla si no está al día o si cambia el número de tipos). El detalle de cada plano va en `docs/TIPOS.md`.
+- `herramientas/capturas.py --canal msedge` rehace `docs/capturas/<es|en>/` y `docs/miniaturas/` (~30 s, sin simular: abre `docs/ejemplos/`).
+
 ## Reglas
 
 - Todo en español: nombres, comentarios, mensajes, claves de JSON. El `.nec` va en ASCII (comentarios sin tildes).
