@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- **La onda radiada, animada** (escritorio): sale sola en Simulación, con pausa y velocidad, para los 48 tipos (corte en el plano de la polarización y el haz; con suelo, corte vertical). Simulado, sin medir.
+
 - Corregido (web y escritorio): al cambiar de tipo se quedaba la frecuencia del anterior (tras la cantenna, un Slim Jim salía a 2441,75 MHz) y la V
   cargada proponía 10 m de altura en vez de 12. Ahora se propone la de cada tipo salvo que el usuario haya escrito otra.
 

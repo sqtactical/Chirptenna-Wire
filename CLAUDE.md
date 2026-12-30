@@ -38,6 +38,9 @@ no pide otra cosa, lo siguiente es la primera tarea sin marcar de la primera fas
 - Los archivos escritos con `Set-Content -Encoding utf8` de PowerShell 5.1 llevan BOM y rompen `ast.parse`: escribir con Python o la
   herramienta de edición.
 
+- **La onda animada** (`wire/onda.py`, solo escritorio, sale sola en Simulación): campo cercano de NEC (`ne_card`) como fasor en el plano de la polarización y el haz,
+  pintado en un iframe (arranca aunque la pestaña estuviera oculta). 1–3 s en casi todos; hasta ~30 s las antenas enormes o de malla. No va en la web (no hay NEC en el navegador).
+
 ## README
 
 - `README.md` y `README.en.md` van en paralelo: arriba lo visual, lo largo en `<details>`. La tabla de tipos la escribe `herramientas/tabla_tipos.py` (no a

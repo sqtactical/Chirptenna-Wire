@@ -465,6 +465,26 @@ def pagina(idioma: str | None = None) -> None:
         ui.download.content(texto.encode("utf-8"), f"{d.nombre}_simulado.s1p", "text/plain")
 
     # ------------------------------------------------------------------ Simulación
+    async def pintar_onda(caja, d) -> None:
+        """La animación va en un iframe: así arranca sola aunque la pestaña estuviera oculta al crearla."""
+        idioma = i18n.idioma()
+        try:
+            pagina_onda = await run.cpu_bound(escritorio.onda, d.a_json(), idioma)
+            error = None
+        except Exception as e:  # noqa: BLE001 - se muestra al usuario
+            pagina_onda, error = None, mensaje(e)
+        if s["diseno"] is not d or caja.is_deleted or pagina_onda is None and error is None:
+            return                                          # ya hay otro diseño, o se está cerrando
+        i18n.fijar(idioma)
+        caja.clear()
+        with caja:
+            if error is not None:
+                ui.label(tr("Sin animación: {0}", error)).classes("text-xs opacity-70")
+                return
+            marco = ui.element("iframe").classes("w-full").style("aspect-ratio: 4 / 3.45; border: 0; border-radius: 8px")
+            marco._props["srcdoc"] = pagina_onda
+            marco.update()
+
     with paneles:
         with ui.tab_panel(t_sim):
             @ui.refreshable
@@ -500,6 +520,12 @@ def pagina(idioma: str | None = None) -> None:
                     escena_diagrama(th, ph, gd, d.modelo())
                 except Exception as error:  # noqa: BLE001
                     ui.label(tr("Sin diagrama: {0}", mensaje(error))).classes("text-xs opacity-70")
+                if motor.disponible():
+                    ui.label(tr("La onda radiada")).classes("font-bold")
+                    caja = ui.column().classes("w-full max-w-3xl")
+                    with caja:
+                        ui.label(tr("Calculando la onda…")).classes("text-xs opacity-70")
+                    ui.timer(0.1, lambda: pintar_onda(caja, d), once=True)
                 ui.button(tr("Descargar S11 simulado (.s1p) para Chirptenna VNA"), on_click=descargar_s1p).props("outline")
                 ui.label(tr("Espacio libre, sin mástil ni cable de bajada")).classes("text-xs opacity-70")
 

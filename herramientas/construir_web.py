@@ -2,7 +2,7 @@
 
     python herramientas/construir_web.py [carpeta_de_salida]      (por defecto salidas/web)
 
-El núcleo es lo que corre en Pyodide: se deja fuera `motor.py` y `ajuste.py` (PyNEC) y se **falla** si algún archivo
+El núcleo es lo que corre en Pyodide: se dejan fuera `motor.py`, `ajuste.py` (PyNEC) y `onda.py` y se **falla** si algún archivo
 empaquetado importa algo que no carga en el navegador (PyNEC, numpy, scipy, matplotlib) o depende de lo que se ha dejado fuera.
 """
 
@@ -15,7 +15,7 @@ import sys
 import zipfile
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FUERA = {"motor.py", "ajuste.py"}              # solo escritorio
+FUERA = {"motor.py", "ajuste.py", "onda.py"}   # solo escritorio
 # Solo importaciones en la columna 0 (las de dentro de una función, como la de `diseno.disenar`, son perezosas y no se
 # ejecutan en el navegador).
 PROHIBIDO = re.compile(r"^(?:import|from)\s+(PyNEC|numpy|scipy|matplotlib|nicegui)\b", re.M)

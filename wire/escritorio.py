@@ -22,6 +22,15 @@ def s1p(diseno_json: str) -> str:
     return touchstone.s1p(Diseno.desde_json(diseno_json))
 
 
+def onda(diseno_json: str, idioma: str) -> str:
+    """Página con la animación de la onda radiada (`wire.onda`)."""
+    from . import onda as modulo
+    from .diseno import Diseno
+    from .i18n import usar
+    with usar(idioma):
+        return modulo.pagina(modulo.calcular(Diseno.desde_json(diseno_json).modelo()))
+
+
 def aisladores(diseno_json: str) -> bytes:
     """Zip con los aisladores 3D (central y de extremo) de un diseño de hilo (`wire.aisladores`)."""
     from . import aisladores as modulo
